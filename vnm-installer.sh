@@ -638,6 +638,31 @@ ROLE=""
 # ─────────────────────────────────────────────────────────────────────────────
 # 4. PANEL INSTALL
 # ─────────────────────────────────────────────────────────────────────────────
+resolve_service_node_bin() { # $1=service_user -> prints node binary executable by that user
+  local svc_user="$1"
+  local nb; nb="$(command -v node)"
+  if [ "$ROOTLESS" = 1 ]; then
+    printf '%s' "$nb"; return 0
+  fi
+  if runuser -u "$svc_user" -- test -x "$nb" 2>/dev/null; then
+    printf '%s' "$nb"; return 0
+  fi
+  local cand
+  for cand in /usr/bin/node /usr/local/bin/node; do
+    if [ -x "$cand" ] && runuser -u "$svc_user" -- test -x "$cand" 2>/dev/null; then
+      local maj; maj="$("$cand" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
+      if [ "$maj" -ge 18 ] 2>/dev/null; then
+        printf '%s' "$cand"; return 0
+      fi
+    fi
+  done
+  local real_nb; real_nb="$(readlink -f "$nb" 2>/dev/null || printf '%s' "$nb")"
+  if cp -f "$real_nb" /usr/local/bin/vnm-node 2>/dev/null && chmod 755 /usr/local/bin/vnm-node 2>/dev/null; then
+    printf '%s' "/usr/local/bin/vnm-node"; return 0
+  fi
+  printf '%s' "$nb"
+}
+
 install_panel() {
   STEP_NO=0; STEP_TOTAL=9
   if [ "$ROOTLESS" = 1 ]; then
@@ -874,7 +899,9 @@ ENV_EOF
   fi
 
   hdr "Service setup (${MODE_EFFECTIVE})"
-  write_panel_ctl "$INSTALL_DIR" "$SERVICE_NAME" "$SERVICE_USER"
+  local SERVICE_NODE_BIN; SERVICE_NODE_BIN="$(resolve_service_node_bin "$SERVICE_USER")"
+  [ "$SERVICE_NODE_BIN" != "$(command -v node)" ] && sub "service node runtime → ${SERVICE_NODE_BIN}"
+  write_panel_ctl "$INSTALL_DIR" "$SERVICE_NAME" "$SERVICE_USER" "$SERVICE_NODE_BIN"
 
   case "$MODE_EFFECTIVE" in
     systemd)
@@ -895,7 +922,7 @@ Group=${SERVICE_USER}
 WorkingDirectory=${INSTALL_DIR}
 EnvironmentFile=${INSTALL_DIR}/.env
 Environment=NODE_ENV=production
-ExecStart=$(command -v node) ${INSTALL_DIR}/app.js
+ExecStart=${SERVICE_NODE_BIN} ${INSTALL_DIR}/app.js
 Restart=on-failure
 RestartSec=3
 KillMode=mixed
@@ -917,7 +944,7 @@ UNIT_EOF
       ;;
     sysv|openrc)
       stop_standalone_panel "$INSTALL_DIR"
-      write_panel_initd "$INSTALL_DIR" "$SERVICE_NAME" "$SERVICE_USER"
+      write_panel_initd "$INSTALL_DIR" "$SERVICE_NAME" "$SERVICE_USER" "$SERVICE_NODE_BIN"
       ;;
     standalone)
       # stop a system service if we are migrating modes
@@ -983,8 +1010,8 @@ UNIT_EOF
 }
 
 # ── panel helpers: vnmctl + init.d/OpenRC + standalone stop ──────────────────
-write_panel_ctl() { # $1=dir $2=service_name $3=service_user
-  local dir="$1" svc="$2" usr="$3"
+write_panel_ctl() { # $1=dir $2=service_name $3=service_user [$4=node_bin]
+  local dir="$1" svc="$2" usr="$3" node_bin="${4:-$(command -v node)}"
   cat > "${dir}/vnmctl" <<VNMCTL_EOF
 #!/usr/bin/env bash
 # vnmctl — VNM Panel manager (Made by Immortal)
@@ -994,7 +1021,7 @@ DIR="\$(cd "\$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
 SERVICE_NAME="${svc}"
 RUN_FILE="\$DIR/vnm-panel.run"
 LOG_FILE="\$DIR/panel.log"
-NODE_BIN="\$(command -v node)"
+NODE_BIN="${node_bin}"
 MODE_FILE="\$DIR/.vnm-mode"
 CHOSEN_MODE="\$( [ -f "\$MODE_FILE" ] && cat "\$MODE_FILE" 2>/dev/null || echo auto )"
 case "\$CHOSEN_MODE" in systemd|sysv|openrc|standalone) ;; *) CHOSEN_MODE=auto ;; esac
@@ -1075,15 +1102,15 @@ stop_standalone_panel() { # $1=dir
   fi
 }
 
-write_panel_initd() { # $1=dir $2=svc $3=user  → SysV or OpenRC service
-  local dir="$1" svc="$2" usr="$3"
+write_panel_initd() { # $1=dir $2=svc $3=user [$4=node_bin] → SysV or OpenRC service
+  local dir="$1" svc="$2" usr="$3" node_bin="${4:-$(command -v node)}"
   local INITD="/etc/init.d/${svc}"
   if [ "$MODE_EFFECTIVE" = "openrc" ]; then
     cat > "$INITD" <<OPENRC_EOF
 #!/sbin/openrc-run
 name="${svc}"
 description="VNM Panel - Virtualization Management Panel (Made by Immortal)"
-command="$(command -v node)"
+command="${node_bin}"
 command_args="${dir}/app.js"
 command_background="yes"
 directory="${dir}"
@@ -1113,7 +1140,7 @@ OPENRC_EOF
 DIR="${dir}"
 RUN_FILE="\$DIR/vnm-panel.run"
 LOG_FILE="\$DIR/panel.log"
-NODE_BIN="$(command -v node)"
+NODE_BIN="${node_bin}"
 SVC_USER="${usr}"
 [ -f /etc/rc.status ] && . /etc/rc.status 2>/dev/null || true
 panel_pid() { [ -f "\$RUN_FILE" ] && cat "\$RUN_FILE" 2>/dev/null || true; }
@@ -1303,8 +1330,10 @@ AGENT_ENV_EOF
   ok "Config written (600): ${AGENT_CONF_DIR}/agent.env → ${panel_url}"
 
   hdr "Service setup (${MODE_EFFECTIVE})"
-  write_agent_ctl "$AGENT_DIR" "${AGENT_CONF_DIR}/agent.env"
   local AGENT_SVC_USER; [ "$ROOTLESS" = 1 ] && AGENT_SVC_USER="$(id -un)" || AGENT_SVC_USER="vnm-agent"
+  local AGENT_NODE_BIN; AGENT_NODE_BIN="$(resolve_service_node_bin "$AGENT_SVC_USER")"
+  [ "$AGENT_NODE_BIN" != "$(command -v node)" ] && sub "agent node runtime → ${AGENT_NODE_BIN}"
+  write_agent_ctl "$AGENT_DIR" "${AGENT_CONF_DIR}/agent.env" "$AGENT_NODE_BIN"
   case "$MODE_EFFECTIVE" in
     systemd)
       cat > "/etc/systemd/system/vnm-agent.service" <<AGENT_UNIT_EOF
@@ -1320,7 +1349,7 @@ User=${AGENT_SVC_USER}
 Group=${AGENT_SVC_USER}
 WorkingDirectory=${AGENT_DIR}
 EnvironmentFile=${AGENT_CONF_DIR}/agent.env
-ExecStart=$(command -v node) ${AGENT_DIR}/agent.js
+ExecStart=${AGENT_NODE_BIN} ${AGENT_DIR}/agent.js
 Restart=always
 RestartSec=5
 KillMode=mixed
@@ -1338,7 +1367,7 @@ AGENT_UNIT_EOF
       ok "systemd unit vnm-agent installed — enabled + started"
       ;;
     sysv|openrc)
-      write_agent_initd "$AGENT_DIR" "${AGENT_CONF_DIR}/agent.env" "$AGENT_SVC_USER"
+      write_agent_initd "$AGENT_DIR" "${AGENT_CONF_DIR}/agent.env" "$AGENT_SVC_USER" "$AGENT_NODE_BIN"
       ;;
     standalone)
       # ALWAYS restart a running agent so the NEW config takes effect
@@ -1389,8 +1418,8 @@ AGENT_UNIT_EOF
 }
 
 # ── agent helpers ─────────────────────────────────────────────────────────────
-write_agent_ctl() { # $1=agent_dir $2=agent.env path
-  local dir="$1" conf="$2"
+write_agent_ctl() { # $1=agent_dir $2=agent.env path [$3=node_bin]
+  local dir="$1" conf="$2" node_bin="${3:-$(command -v node)}"
   cat > "${dir}/vnmagentctl" <<AGENTCTL_EOF
 #!/usr/bin/env bash
 # vnmagentctl — VNM Node Agent manager (Made by Immortal)
@@ -1400,7 +1429,7 @@ DIR="\$(cd "\$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
 CONF_ENV="${conf}"
 RUN_FILE="\$DIR/vnm-agent.run"
 LOG_FILE="\$DIR/agent.log"
-NODE_BIN="\$(command -v node)"
+NODE_BIN="${node_bin}"
 MODE_FILE="\$DIR/.vnm-mode"
 CHOSEN_MODE="\$( [ -f "\$MODE_FILE" ] && cat "\$MODE_FILE" 2>/dev/null || echo auto )"
 case "\$CHOSEN_MODE" in systemd|sysv|openrc|standalone) ;; *) CHOSEN_MODE=auto ;; esac
@@ -1446,15 +1475,15 @@ AGENTCTL_EOF
   ok "Installed ${dir}/vnmagentctl manager"
 }
 
-write_agent_initd() { # $1=dir $2=agent.env $3=user
-  local dir="$1" conf="$2" usr="$3"
+write_agent_initd() { # $1=dir $2=agent.env $3=user [$4=node_bin]
+  local dir="$1" conf="$2" usr="$3" node_bin="${4:-$(command -v node)}"
   local INITD="/etc/init.d/vnm-agent"
   if [ "$MODE_EFFECTIVE" = "openrc" ]; then
     cat > "$INITD" <<OPENRC_EOF
 #!/sbin/openrc-run
 name="vnm-agent"
 description="VNM Node Agent - worker node daemon (Made by Immortal)"
-command="$(command -v node)"
+command="${node_bin}"
 command_args="${dir}/agent.js"
 command_background="yes"
 directory="${dir}"
@@ -1483,7 +1512,7 @@ DIR="${dir}"
 CONF_ENV="${conf}"
 RUN_FILE="\$DIR/vnm-agent.run"
 LOG_FILE="\$DIR/agent.log"
-NODE_BIN="$(command -v node)"
+NODE_BIN="${node_bin}"
 SVC_USER="${usr}"
 [ -f "\$CONF_ENV" ] && { set -a; . "\$CONF_ENV"; set +a; }
 agent_pid() { [ -f "\$RUN_FILE" ] && cat "\$RUN_FILE" 2>/dev/null || true; }
