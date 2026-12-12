@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IP Manager - VNM Admin Panel</title>
+  <link rel="icon" href="<%= siteLogo %>" type="image/png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/vnm-motion.css">
+  <link rel="stylesheet" href="/css/vnm-nova.css">
+  <style>
+    .ipm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .ipm-stat { background: var(--bg-secondary, #14141f); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 12px; padding: 16px; }
+    .ipm-stat .v { font-size: 24px; font-weight: 700; color: var(--text-primary); }
+    .ipm-stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin-top: 2px; }
+    .ipm-card { background: var(--bg-secondary, #14141f); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    .ipm-card h3 { font-size: 14px; font-weight: 700; color: var(--text-primary); margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+    .ipm-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .ipm-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-muted); padding: 8px 10px; border-bottom: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); }
+    .ipm-table td { padding: 9px 10px; border-bottom: 1px solid var(--border-subtle, rgba(255,255,255,0.05)); color: var(--text-primary); }
+    .ipm-table tr:last-child td { border-bottom: none; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-green { background: rgba(34,197,94,0.15); color: #4ade80; }
+    .badge-blue { background: rgba(59,130,246,0.15); color: #60a5fa; }
+    .badge-amber { background: rgba(245,158,11,0.15); color: #fbbf24; }
+    .badge-red { background: rgba(239,68,68,0.15); color: #f87171; }
+    .badge-gray { background: rgba(148,163,184,0.15); color: #94a3b8; }
+    .mono { font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace; font-size: 12.5px; }
+    .form-label { display:block; font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:6px; }
+    .form-input, .form-select { width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-subtle, rgba(255,255,255,0.1)); background:var(--bg-primary,#0d0d14); color:var(--text-primary); font-size:13px; }
+    .form-hint { font-size:11.5px; color:var(--text-muted); margin-top:5px; line-height:1.5; }
+    .ipm-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .btn-xs { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+
+  <%- include('../partials/admin/sidebar') %>
+
+  <div class="admin-main">
+    <%- include('../partials/admin/header') %>
+
+    <div class="page-content">
+      <div class="page-header">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div class="nodes-page-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></div>
+          <div>
+            <h1 class="page-title">IP Manager</h1>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">Automatic IP &amp; port allocation for new VPS</p>
+          </div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-ghost btn-sm" onclick="loadAll()"><svg width="13" height="13"><use href="#i-refresh"/></svg> Refresh</button>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modalAddPool')"><svg width="13" height="13"><use href="#i-plus"/></svg> Add IP Pool</button>
+        </div>
+      </div>
+
+      <div class="ipm-grid" id="statGrid">
+        <div class="ipm-stat"><div class="v" id="statPools">—</div><div class="l">Enabled pools</div></div>
+        <div class="ipm-stat"><div class="v" id="statAvail">—</div><div class="l">Free IPv4 addresses</div></div>
+        <div class="ipm-stat"><div class="v" id="statAlloc">—</div><div class="l">Allocated to VMs</div></div>
+        <div class="ipm-stat"><div class="v" id="statPorts">—</div><div class="l">Forwarded ports in use</div></div>
+        <div class="ipm-stat" style="grid-column: span 2;"><div class="v mono" style="font-size:17px;" id="statHostAddr">—</div><div class="l">This panel host's real public IPv4 (default-route source)</div></div>
+      </div>
+
+      <div id="noPoolsHint" class="ipm-card" style="display:none;">
+        <h3>Getting started</h3>
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.7; margin:0 0 12px;">
+          No IP pools yet. New VPS currently fall back to the legacy NAT allocation (a free host port picked at create time).
+          Define what your hosting provider actually gives you and every new VPS gets its network automatically:
+        </p>
+        <ul style="font-size:13px; color:var(--text-muted); line-height:1.9; margin:0 0 14px; padding-left:20px;">
+          <li><b style="color:var(--text-primary);">Routed public IP pool (dedicated)</b> — the hoster routes a block (e.g. <span class="mono">203.0.113.16/29</span>) to your node. Each VPS gets its own public IPv4, configured via cloud-init.</li>
+          <li><b style="color:var(--text-primary);">Single public IP (shared)</b> — each VPS gets unique SSH + RDP ports from your ranges (e.g. SSH 2221+, RDP 3391+), forwarded to the guest.</li>
+        </ul>
+        <p style="font-size:12px; color:var(--text-muted); margin:0;">Only addresses you actually add here are ever allocated — the panel never invents IPs.</p>
+      </div>
+
+      <div class="ipm-card">
+        <h3>IP Pools</h3>
+        <div style="overflow-x:auto;">
+          <table class="ipm-table">
+            <thead><tr><th>Pool</th><th>Mode</th><th>Node</th><th>Bridge</th><th>Gateway</th><th>Addresses</th><th>State</th><th>Actions</th></tr></thead>
+            <tbody id="poolsBody"><tr><td colspan="8" style="color:var(--text-muted);">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ipm-card">
+        <h3>Port Ranges <span style="font-weight:400;color:var(--text-muted);font-size:12px;">(shared-IP mode: unique SSH/RDP ports per VPS)</span></h3>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px;">
+          <div><label class="form-label">Kind</label>
+            <select class="form-select" id="rangeKind" style="width:110px;"><option value="ssh">SSH</option><option value="rdp">RDP</option></select></div>
+          <div><label class="form-label">Node</label>
+            <select class="form-select" id="rangeNode" style="width:170px;"><option value="">All nodes</option></select></div>
+          <div><label class="form-label">First port</label><input class="form-input" id="rangeFirst" type="number" min="1024" max="65535" placeholder="2221" style="width:120px;"></div>
+          <div><label class="form-label">Last port</label><input class="form-input" id="rangeLast" type="number" min="1024" max="65535" placeholder="2999" style="width:120px;"></div>
+          <button class="btn btn-primary btn-sm" onclick="addRange()">Add range</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="ipm-table">
+            <thead><tr><th>Kind</th><th>Node</th><th>Range</th><th>Allocated ports</th><th>Actions</th></tr></thead>
+            <tbody id="rangesBody"><tr><td colspan="5" style="color:var(--text-muted);">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ipm-card">
+        <h3>Port Allocations <span style="font-weight:400;color:var(--text-muted);font-size:12px;">(which VM holds which public port)</span></h3>
+        <div style="overflow-x:auto;">
+          <table class="ipm-table">
+            <thead><tr><th>Port</th><th>Kind</th><th>VM</th><th>State</th></tr></thead>
+            <tbody id="portAllocsBody"><tr><td colspan="4" style="color:var(--text-muted);">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <%- include('../partials/admin/footer') %>
+  </div>
+
+  <!-- Add Pool modal -->
+  <div class="modal-overlay" id="modalAddPool">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Add IP Pool</h2>
+        <button class="modal-close" onclick="closeModal('modalAddPool')">&times;</button>
+      </div>
+      <div style="padding:20px; display:grid; gap:14px;">
+        <div><label class="form-label">Pool name</label>
+          <input class="form-input" id="poolName" placeholder="Hetzner routed block"></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div><label class="form-label">Allocation mode</label>
+            <select class="form-select" id="poolMode" onchange="modeChanged()">
+              <option value="dedicated">Dedicated — routed public IPs</option>
+              <option value="shared">Shared — one public IP, ports</option>
+            </select></div>
+          <div><label class="form-label">Node</label>
+            <select class="form-select" id="poolNode"><option value="">All nodes</option></select></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px;">
+          <div><label class="form-label">CIDR <span style="font-weight:400;color:var(--text-muted)">(optional)</span></label>
+            <input class="form-input mono" id="poolCidr" placeholder="203.0.113.16/29"></div>
+          <div><label class="form-label">Gateway</label>
+            <input class="form-input mono" id="poolGateway" placeholder="203.0.113.17"></div>
+          <div><label class="form-label">Netmask</label>
+            <input class="form-input mono" id="poolNetmask" placeholder="255.255.255.248"></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div><label class="form-label">Bridge</label>
+            <input class="form-input mono" id="poolBridge" placeholder="vmbr0" value="vmbr0"></div>
+          <div><label class="form-label">DNS servers</label>
+            <input class="form-input mono" id="poolDns" placeholder="1.1.1.1,8.8.8.8" value="1.1.1.1,8.8.8.8"></div>
+        </div>
+        <div id="cidrHint" class="form-hint">A CIDR seeds the pool with every usable host address (network &amp; broadcast excluded, max 65536).</div>
+        <div id="dedicatedWarn" class="form-hint" style="color:#fbbf24;">Dedicated mode expects the hoster to route these addresses to this node's bridge. The VM gets the IP via cloud-init netplan.</div>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:6px;">
+          <button class="btn btn-ghost" onclick="closeModal('modalAddPool')">Cancel</button>
+          <button class="btn btn-primary" onclick="createPool()">Create pool</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add addresses modal -->
+  <div class="modal-overlay" id="modalAddAddrs">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Add addresses — <span id="addrsPoolName"></span></h2>
+        <button class="modal-close" onclick="closeModal('modalAddAddrs')">&times;</button>
+      </div>
+      <div style="padding:20px; display:grid; gap:14px;">
+        <div><label class="form-label">IPv4 addresses or a CIDR</label>
+          <textarea class="form-input mono" id="addrsInput" rows="5" placeholder="203.0.113.18&#10;203.0.113.19&#10;or: 203.0.113.16/29"></textarea>
+          <div class="form-hint">One per line, comma-separated, or a single CIDR. Existing addresses are skipped.</div></div>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+          <button class="btn btn-ghost" onclick="closeModal('modalAddAddrs')">Cancel</button>
+          <button class="btn btn-primary" onclick="addAddresses()">Add addresses</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pool addresses modal -->
+  <div class="modal-overlay" id="modalPoolAddrs">
+    <div class="modal" style="max-width:720px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Addresses — <span id="listPoolName"></span></h2>
+        <button class="modal-close" onclick="closeModal('modalPoolAddrs')">&times;</button>
+      </div>
+      <div style="padding:20px;">
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <select class="form-select" id="addrFilter" style="width:160px;" onchange="renderPoolAddresses()">
+            <option value="">All states</option><option value="available">Available</option>
+            <option value="allocated">Allocated</option><option value="reserved">Reserved</option>
+          </select>
+        </div>
+        <div style="max-height:380px; overflow-y:auto;">
+          <table class="ipm-table">
+            <thead><tr><th>Address</th><th>State</th><th>VM</th><th>Note</th><th>Actions</th></tr></thead>
+            <tbody id="poolAddrsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let overview = null;
+    let poolAddresses = [];
+    let currentPool = null;
+
+    // The panel's design system drives modals with the .show class
+    // (opacity/visibility transition), not raw display toggling.
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+    async function loadAll() {
+      try {
+        const res = await fetch('/api/ip-manager/overview');
+        overview = await res.json();
+        renderStats(); renderPools(); renderRanges();
+        const nodeSel = document.getElementById('poolNode');
+        const rangeNode = document.getElementById('rangeNode');
+        const keep = nodeSel.value, keepR = rangeNode.value;
+        nodeSel.innerHTML = '<option value="">All nodes</option>' + (overview.nodes || []).map(n => `<option value="${n.id}">${esc(n.name)}${n.address ? ' — ' + esc(n.address) : ''}</option>`).join('');
+        rangeNode.innerHTML = '<option value="">All nodes</option>' + (overview.nodes || []).map(n => `<option value="${n.id}">${esc(n.name)}</option>`).join('');
+        nodeSel.value = keep; rangeNode.value = keepR;
+        loadPortAllocs();
+      } catch (e) { showToast('Could not load IP Manager data', 'error'); }
+    }
+
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+    function renderStats() {
+      const s = overview.stats || {};
+      document.getElementById('statPools').textContent = s.pools != null ? s.pools : '—';
+      document.getElementById('statAvail').textContent = s.ip ? `${s.ip.available || 0} / ${s.ip.total || 0}` : '—';
+      document.getElementById('statAlloc').textContent = s.ip ? (s.ip.allocated || 0) : '—';
+      document.getElementById('statPorts').textContent = s.ports ? (s.ports.allocated || 0) : '—';
+      const ha = document.getElementById('statHostAddr');
+      const addr = (overview.host && overview.host.public_address) || null;
+      ha.textContent = addr || 'unknown (set a node address)';
+      ha.style.color = addr ? 'var(--text-primary)' : '#fbbf24';
+      document.getElementById('noPoolsHint').style.display = (overview.pools || []).length ? 'none' : 'block';
+    }
+
+    function renderPools() {
+      const body = document.getElementById('poolsBody');
+      const pools = overview.pools || [];
+      if (!pools.length) { body.innerHTML = '<tr><td colspan="8" style="color:var(--text-muted);">No pools — every new VPS uses the legacy NAT fallback until you add one.</td></tr>'; return; }
+      body.innerHTML = pools.map(p => {
+        const c = p.counts || {};
+        const modeBadge = p.allocation_mode === 'dedicated'
+          ? '<span class="badge badge-blue">dedicated</span>' : '<span class="badge badge-green">shared</span>';
+        const node = p.node_id ? (esc(p.node_name) || 'node #' + p.node_id) : '<span style="color:var(--text-muted)">all nodes</span>';
+        const state = p.enabled ? '<span class="badge badge-green">enabled</span>' : '<span class="badge badge-gray">disabled</span>';
+        return `<tr>
+          <td><b>${esc(p.name)}</b>${p.cidr ? `<div class="mono" style="font-size:11.5px;color:var(--text-muted);">${esc(p.cidr)}</div>` : ''}</td>
+          <td>${modeBadge}</td>
+          <td>${node}</td>
+          <td class="mono">${esc(p.bridge_name)}</td>
+          <td class="mono">${esc(p.gateway) || '—'}</td>
+          <td><span class="mono">${c.available || 0}</span> free <span style="color:var(--text-muted)">/ ${c.total || 0}</span>${c.allocated ? ` <span class="badge badge-blue">${c.allocated} in use</span>` : ''}${c.reserved ? ` <span class="badge badge-amber">${c.reserved} reserved</span>` : ''}</td>
+          <td>${state}</td>
+          <td><div class="ipm-actions">
+            <button class="btn btn-ghost btn-xs" onclick="showPoolAddresses(${p.id}, '${esc(p.name).replace(/'/g,"\\'")}')">Addresses</button>
+            <button class="btn btn-ghost btn-xs" onclick="openAddAddrs(${p.id}, '${esc(p.name).replace(/'/g,"\\'")}')">Add IPs</button>
+            <button class="btn btn-ghost btn-xs" onclick="togglePool(${p.id}, ${p.enabled ? 0 : 1})">${p.enabled ? 'Disable' : 'Enable'}</button>
+            <button class="btn btn-ghost btn-xs" style="color:#f87171;" onclick="deletePool(${p.id})">Delete</button>
+          </div></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderRanges() {
+      const body = document.getElementById('rangesBody');
+      const ranges = overview.ranges || [];
+      if (!ranges.length) { body.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);">No port ranges — defaults SSH 2221-2999 / RDP 3391-3699 apply (created at first boot).</td></tr>'; return; }
+      const allocs = (overview.portAllocCountByRange) || {};
+      body.innerHTML = ranges.map(r => `<tr>
+        <td><span class="badge ${r.kind === 'ssh' ? 'badge-blue' : 'badge-amber'}">${r.kind.toUpperCase()}</span></td>
+        <td>${r.node_id ? 'node #' + r.node_id : '<span style="color:var(--text-muted)">all nodes</span>'}</td>
+        <td class="mono">${r.first_port} – ${r.last_port} ${r.enabled ? '' : '<span class="badge badge-gray" style="margin-left:6px;">disabled</span>'}</td>
+        <td>${r.enabled ? `<span class="mono">${allocs[r.id] || 0}</span> <span style="color:var(--text-muted)">in use</span>` : '<span style="color:var(--text-muted)">—</span>'}</td>
+        <td><button class="btn btn-ghost btn-xs" style="color:#f87171;" onclick="deleteRange(${r.id})">Remove</button></td>
+      </tr>`).join('');
+    }
+
+    async function loadPortAllocs() {
+      try {
+        const res = await fetch('/api/ip-manager/port-allocations');
+        const data = await res.json();
+        const body = document.getElementById('portAllocsBody');
+        const rows = (data.allocations || []).filter(a => a.status !== 'released');
+        if (!rows.length) { body.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted);">No ports allocated yet</td></tr>'; return; }
+        body.innerHTML = rows.slice(0, 50).map(a => `<tr>
+          <td class="mono"><b>${a.host_port}</b></td>
+          <td><span class="badge ${a.kind === 'ssh' ? 'badge-blue' : 'badge-amber'}">${a.kind.toUpperCase()}</span></td>
+          <td>${a.vm_id ? `<a href="/admin/vm/${a.vm_id}" style="color:#60a5fa;">${esc(a.vm_name) || 'VM #' + a.vm_id}</a>` : '<span style="color:var(--text-muted)">' + (a.status === 'reserved' ? 'reserved (create in progress)' : '—') + '</span>'}</td>
+          <td>${a.status === 'allocated' ? '<span class="badge badge-green">allocated</span>' : '<span class="badge badge-amber">reserved</span>'}</td>
+        </tr>`).join('');
+      } catch (e) { document.getElementById('portAllocsBody').innerHTML = '<tr><td colspan="4" style="color:var(--text-muted);">Could not load</td></tr>'; }
+    }
+
+    function modeChanged() {
+      const dedicated = document.getElementById('poolMode').value === 'dedicated';
+      document.getElementById('dedicatedWarn').style.display = dedicated ? 'block' : 'none';
+    }
+
+    async function createPool() {
+      const body = {
+        name: document.getElementById('poolName').value.trim(),
+        allocation_mode: document.getElementById('poolMode').value,
+        node_id: document.getElementById('poolNode').value ? parseInt(document.getElementById('poolNode').value, 10) : null,
+        cidr: document.getElementById('poolCidr').value.trim() || null,
+        gateway: document.getElementById('poolGateway').value.trim() || null,
+        netmask: document.getElementById('poolNetmask').value.trim() || null,
+        bridge_name: document.getElementById('poolBridge').value.trim() || 'vmbr0',
+        dns_servers: document.getElementById('poolDns').value.trim() || '1.1.1.1,8.8.8.8',
+        seed_from_cidr: true,
+      };
+      if (!body.name) return showToast('Pool name is required', 'error');
+      try {
+        const res = await fetch('/api/ip-manager/pools', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Could not create pool', 'error');
+        showToast(`Pool "${body.name}" created` + (data.pool && data.pool.cidr ? ' (CIDR seeded)' : ''), 'success');
+        closeModal('modalAddPool'); loadAll();
+      } catch (e) { showToast('Network error', 'error'); }
+    }
+
+    async function togglePool(id, enabled) {
+      try {
+        const res = await fetch(`/api/ip-manager/pools/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }) });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Could not update pool', 'error');
+        loadAll();
+      } catch (e) { showToast('Network error', 'error'); }
+    }
+
+    async function deletePool(id) {
+      if (!confirm('Delete this pool? (Only possible when no address is allocated)')) return;
+      try {
+        const res = await fetch(`/api/ip-manager/pools/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Could not delete pool', 'error');
+        showToast('Pool deleted', 'success'); loadAll();
+      } catch (e) { showToast('Network error', 'error'); }
+    }
+
+    function openAddAddrs(id, name) {
+      currentPool = id;
+      document.getElementById('addrsPoolName').textContent = name;
+      document.getElementById('addrsInput').value = '';
+      openModal('modalAddAddrs');
+    }
+
+    async function addAddresses() {
+      const ips = document.getElementById('addrsInput').value.trim();
+      if (!ips) return showToast('Enter at least one address or CIDR', 'error');
+      try {
+        const res = await fetch(`/api/ip-manager/pools/${currentPool}/addresses`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ips }) });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Could not add addresses', 'error');
+        showToast(`Added ${data.added} address(es)`, 'success');
+        closeModal('modalAddAddrs'); loadAll();
+      } catch (e) { showToast('Network error', 'error'); }
+    }
+
+    async function showPoolAddresses(id, name) {
+      currentPool = id;
+      document.getElementById('listPoolName').textContent = name;
+      document.getElementById('addrFilter').value = '';
+      try {
+        const res = await fetch(`/api/ip-manager/addresses?pool_id=${id}`);
+        const data = await res.json();
+        poolAddresses = data.addresses || [];
+        renderPoolAddresses();
+        openModal('modalPoolAddrs');
+      } catch (e) { showToast('Could not load addresses', 'error'); }
+    }
+
+    function renderPoolAddresses() {
+      const filter = document.getElementById('addrFilter').value;
+      const rows = poolAddresses.filter(a => !filter || a.status === filter);
+      const body = document.getElementById('poolAddrsBody');
+      if (!rows.length) { body.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);">No addresses</td></tr>'; return; }
+      body.innerHTML = rows.map(a => `<tr>
+        <td class="mono"><b>${esc(a.address)}</b></td>
+        <td>${a.status === 'available' ? '<span class="badge badge-green">available</span>' : a.status === 'allocated' ? '<span class="badge badge-blue">allocated</span>' : a.status === 'reserved' ? '<span class="badge badge-amber">reserved</span>' : '<span class="badge badge-red">' + esc(a.status) + '</span>'}</td>
+        <td>${a.vm_id ? `<a href="/admin/vm/${a.vm_id}" style="color:#60a5fa;">${esc(a.vm_name) || 'VM #' + a.vm_id}</a>` : '—'}</td>
+        <td style="color:var(--text-muted);">${esc(a.notes) || ''}</td>
+        <td>${a.status === 'available'
+          ? `<button class="btn btn-ghost btn-xs" onclick="reserveAddr(${a.id})">Reserve</button>`
+          : (a.status !== 'allocated'
+            ? `<button class="btn btn-ghost btn-xs" onclick="releaseAddr(${a.id})">Release</button>`
+            : `<span style="color:var(--text-muted);font-size:12px;">held by VM</span>`)}</td>
+      </tr>`).join('');
+    }
+
+    async function reserveAddr(id) {
+      const note = prompt('Reservation note (optional):') || '';
+      try {
+        const res = await fetch(`/api/ip-manager/addresses/${id}/reserve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note }) });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Could not reserve', 'error');
+        showToast('Address reserved', 'success');
+        showPoolAddresses(currentPool, document.getElementById('listPoolName').textContent); loadAll();
+      } catch (e) { showToast('Network error', 'error'); }
+    }
+
+    async function releaseAddr(id) {
+      try {
+        const res = await fetch(`/api/ip-manager/addresses/${id}/release`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Could not release', 'error');
+        showToast('Address released', 'success');
+        showPoolAddresses(currentPool, document.getElementById('listPoolName').textContent); loadAll();
+      } catch (e) { showToast('Network error', 'error'); }
+    }
+
+    async function addRange() {
+      const body = {
+        kind: document.getElementById('rangeKind').value,
+        node_id: document.getElementById('rangeNode').value ? parseInt(document.getElementById('rangeNode').value, 10) : null,
+        first_port: parseInt(document.getElementById('rangeFirst').value, 10),
+        last_port: parseInt(document.getElementById('rangeLast').value, 10),
+      };
+      if (!body.first_port || !body.last_port) return showToast('Enter first and last port', 'error');
+      try {
+        const res = await fetch('/api/ip-manager/port-ranges', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error || 'Could not add range', 'error');
+        showToast('Port range added', 'success');
+        document.getElementById('rangeFirst').value = ''; document.getElementById('rangeLast').value = '';
+        loadAll();
+      } catch (e) { showToast('Network error', 'error'); }
+    }
+
+    async function deleteRange(id) {
+      if (!confirm('Remove this port range? Allocated ports stay allocated.')) return;
+      try {
+        const res = await fetch(`/api/ip-manager/port-ranges/${id}`, { method: 'DELETE' });
+        if (!res.ok) { const d = await res.json(); return showToast(d.error || 'Could not remove', 'error'); }
+        showToast('Range removed', 'success'); loadAll();
+      } catch (e) { showToast('Network error', 'error'); }
+    }
+
+    document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('show'); }));
+    loadAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0a0f">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/vnm-motion.css">
+  <link rel="stylesheet" href="/css/vnm-nova.css">
+  <style>
+    .cd-hero { background: var(--glass-bg); backdrop-filter: var(--glass-blur); border:1px solid var(--border-card); border-radius:var(--radius-lg); box-shadow:var(--shadow-card); padding:20px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+    .cd-title { display:flex; align-items:center; gap:13px; min-width:0; }
+    .cd-icon { width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg,rgba(6,182,212,0.18),rgba(139,92,246,0.18)); border:1px solid rgba(6,182,212,0.3); display:flex; align-items:center; justify-content:center; color:#22D3EE; flex-shrink:0; }
+    .cd-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:18px; }
+    .cd-stat { background: var(--glass-bg); border:1px solid var(--border-card); border-radius:var(--radius-md); padding:14px; }
+    .cd-stat .lbl { font-size:10.5px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; font-weight:700; }
+    .cd-stat .val { font-size:16px; font-weight:700; color:var(--text-primary); margin-top:4px; word-break:break-all; font-family:'SF Mono',monospace; font-size:14px; }
+    .cd-stat .sub { font-size:10.5px; color:var(--text-muted); margin-top:3px; }
+    .cd-card { background: var(--glass-bg); border:1px solid var(--border-card); border-radius:var(--radius-lg); box-shadow:var(--shadow-card); padding:20px; margin-bottom:18px; }
+    .code-line { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#050507; border:1px solid var(--border-color); border-radius:8px; padding:10px 13px; font-family:'SF Mono',monospace; font-size:12.5px; color:#7DD3FC; word-break:break-all; margin-top:8px; }
+    .cd-pty { background:#050507; border:1px solid var(--border-color); border-radius:var(--radius-md); overflow:hidden; }
+    .cd-pty-bar { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:rgba(255,255,255,0.03); border-bottom:1px solid var(--border-subtle); }
+    .cd-pty-body { height:420px; overflow-y:auto; padding:12px; font-family:'SF Mono',monospace; font-size:12.5px; line-height:1.45; color:#D1D5DB; white-space:pre-wrap; word-break:break-word; }
+    .pf-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    .pf-table th { text-align:left; padding:8px 10px; color:var(--text-muted); font-size:10.5px; text-transform:uppercase; letter-spacing:0.6px; border-bottom:1px solid var(--border-subtle); }
+    .pf-table td { padding:9px 10px; border-bottom:1px solid var(--border-subtle); color:var(--text-secondary); }
+  </style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  </defs>
+</svg>
+
+<div class="admin-wrapper">
+  <%- include('../partials/admin/sidebar') %>
+
+  <div class="admin-main">
+    <%- include('../partials/admin/header') %>
+
+    <div class="page-content">
+      <!-- Hero -->
+      <div class="cd-hero">
+        <div class="cd-title">
+          <div class="cd-icon"><svg width="20" height="20"><use href="#i-box"/></svg></div>
+          <div>
+            <h1 class="page-title" style="margin:0;"><%= container.name %></h1>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:3px;">
+              <span id="statusBadge" class="ct-badge"><%= container.status %></span>
+              <span style="margin-left:8px;"><%= container.template %> · node <%= container.node_name || '#' + container.node_id %> · owner <%= container.owner_name || '—' %></span>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-success btn-sm" id="btnStart" onclick="doAction('start')"><svg width="12" height="12"><use href="#i-play"/></svg> Start</button>
+          <button class="btn btn-warning btn-sm" id="btnStop" onclick="doAction('stop')"><svg width="12" height="12"><use href="#i-stop"/></svg> Stop</button>
+          <button class="btn btn-ghost btn-sm" onclick="doAction('restart')"><svg width="12" height="12"><use href="#i-restart"/></svg> Restart</button>
+          <button class="btn btn-danger btn-sm" onclick="destroyContainer()"><svg width="12" height="12"><use href="#i-trash"/></svg> Delete</button>
+        </div>
+      </div>
+
+      <div id="errBox" style="display:none; margin-bottom:16px; padding:12px 15px; border-radius:10px; border:1px solid rgba(239,68,68,0.3); background:rgba(239,68,68,0.08); color:#EF4444; font-size:13px;"></div>
+
+      <!-- Stats -->
+      <div class="cd-stats">
+        <div class="cd-stat">
+          <div class="lbl">Private IPv4 (NAT bridge)</div>
+          <div class="val" id="stIp"><%= container.ipv4 || 'not assigned' %></div>
+          <div class="sub">bridge <%= container.bridge || '—' %> · gateway <%= container.gateway || '—' %></div>
+        </div>
+        <div class="cd-stat">
+          <div class="lbl">Resources</div>
+          <div class="val"><%= container.cpu_cores || 1 %> vCPU · <%= container.memory_mb || 256 %> MB</div>
+          <div class="sub">LXC cgroup limits, enforced by the kernel</div>
+        </div>
+        <div class="cd-stat">
+          <div class="lbl">SSH access</div>
+          <div class="val" style="font-size:13px;"><%= container.ssh_host_port ? 'host port ' + container.ssh_host_port : 'no forward yet' %></div>
+          <div class="sub">real iptables DNAT to container :22</div>
+        </div>
+        <div class="cd-stat">
+          <div class="lbl">Created</div>
+          <div class="val" style="font-size:13px;"><%= container.created_at ? new Date(String(container.created_at).replace(' ', 'T') + (String(container.created_at).includes('Z') ? '' : 'Z')).toLocaleString() : '—' %></div>
+          <div class="sub">container id #<%= container.id %></div>
+        </div>
+      </div>
+
+      <!-- Connect card -->
+      <div class="cd-card">
+        <div class="card-title" style="margin-bottom:10px;">Connect</div>
+        <div style="font-size:12.5px; color:var(--text-secondary);">
+          The container lives on a private NAT network. From the node (or over its SSH forward):
+        </div>
+        <div class="code-line"><span id="sshCmd"><%= container.ssh_host_port ? 'ssh root@' + (container.node_address || container.ipv4 || 'NODE_IP') + ' -p ' + container.ssh_host_port : 'ssh root@' + (container.ipv4 || 'CONTAINER_IP') + ' (from the node itself)' %></span>
+          <button class="btn btn-ghost btn-sm" onclick="copyCmd()"><svg width="12" height="12"><use href="#i-copy"/></svg> Copy</button></div>
+      </div>
+
+      <!-- Port forwards -->
+      <div class="cd-card">
+        <div class="card-title" style="margin-bottom:12px;">Port forwards <span style="font-size:11px; color:var(--text-muted); font-weight:400;">(real iptables DNAT rules on the node)</span></div>
+        <table class="pf-table">
+          <thead><tr><th>Protocol</th><th>Host port</th><th>Container port</th><th>Label</th><th>Live rule</th><th></th></tr></thead>
+          <tbody id="pfBody"><tr><td colspan="6" style="color:var(--text-muted);">Loading…</td></tr></tbody>
+        </table>
+        <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; align-items:flex-end;">
+          <div class="form-group" style="margin:0; width:90px;"><label class="form-label" style="font-size:11px;">Protocol</label>
+            <select class="form-control" id="pfProto" style="padding:6px 8px;"><option value="tcp">tcp</option><option value="udp">udp</option></select></div>
+          <div class="form-group" style="margin:0; width:120px;"><label class="form-label" style="font-size:11px;">Container port</label>
+            <input type="number" class="form-control" id="pfGuest" placeholder="80" min="1" max="65535" style="padding:6px 8px;"></div>
+          <div class="form-group" style="margin:0; width:160px;"><label class="form-label" style="font-size:11px;">Label (optional)</label>
+            <input type="text" class="form-control" id="pfLabel" placeholder="web" style="padding:6px 8px;"></div>
+          <button class="btn btn-primary btn-sm" onclick="addPf()"><svg width="12" height="12"><use href="#i-plus"/></svg> Add forward</button>
+        </div>
+        <div class="form-hint" style="margin-top:8px;">A free host port (2400+) is picked automatically and verified on the node before the rule is created.</div>
+      </div>
+
+      <!-- Console -->
+      <div class="cd-card" id="console">
+        <div class="card-title" style="margin-bottom:12px;">Container console <span style="font-size:11px; color:var(--text-muted); font-weight:400;">(real lxc-attach shell, streamed from the node)</span></div>
+        <div class="cd-pty">
+          <div class="cd-pty-bar">
+            <div style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-secondary);">
+              <span id="ptyState" style="color:var(--text-muted);">not connected</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-primary btn-sm" id="ptyBtn" onclick="toggleConsole()"><svg width="12" height="12"><use href="#i-terminal"/></svg> Connect</button>
+              <button class="btn btn-ghost btn-sm" onclick="clearPty()">Clear</button>
+            </div>
+          </div>
+          <div class="cd-pty-body" id="ptyBody" tabindex="0">Console is idle. Click Connect to open a root shell inside this container on its node.</div>
+        </div>
+      </div>
+    </div>
+
+    <%- include('../partials/admin/footer') %>
+  </div>
+</div>
+
+<script>
+const containerId = '<%= container.id %>';
+function escHtml(s) { if (!s && s !== 0) return ''; return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function showToast(msg, type = 'info') {
+  let c = document.getElementById('toastContainer');
+  if (!c) { c = document.createElement('div'); c.id = 'toastContainer'; c.className = 'toast-container'; document.body.appendChild(c); }
+  const t = document.createElement('div'); t.className = `toast toast-${type}`;
+  t.innerHTML = `<span class="toast-message">${escHtml(msg)}</span><button class="toast-close" onclick="this.parentElement.remove()">×</button>`;
+  c.appendChild(t); setTimeout(() => t.remove(), 4500);
+}
+function confirmAction(msg, title) {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:3000;display:flex;align-items:center;justify-content:center;padding:20px;';
+    overlay.innerHTML = `<div style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:var(--radius-lg);max-width:420px;width:100%;overflow:hidden;">
+      <div style="padding:20px;"><h3 style="margin:0 0 8px;color:var(--text-primary);font-size:15px;">${escHtml(title)}</h3><p style="margin:0;color:var(--text-secondary);font-size:13px;">${escHtml(msg)}</p></div>
+      <div style="padding:14px 20px;border-top:1px solid var(--border-subtle);display:flex;gap:10px;justify-content:flex-end;">
+        <button id="cAcancel" style="padding:8px 16px;border-radius:6px;background:transparent;color:var(--text-secondary);border:1px solid var(--border-color);cursor:pointer;">Cancel</button>
+        <button id="cAconfirm" style="padding:8px 16px;border-radius:6px;background:linear-gradient(135deg,#ef4444,#dc2626);color:white;border:none;cursor:pointer;font-weight:600;">Confirm</button>
+      </div></div>`;
+    document.body.appendChild(overlay);
+    overlay.querySelector('#cAconfirm').onclick = () => { overlay.remove(); resolve(true); };
+    overlay.querySelector('#cAcancel').onclick = () => { overlay.remove(); resolve(false); };
+  });
+}
+function copyCmd() {
+  const t = document.getElementById('sshCmd').textContent;
+  navigator.clipboard && navigator.clipboard.writeText(t);
+  showToast('Copied', 'success');
+}
+
+// ---- state refresh (real lxc-info via the node) ----
+async function refresh() {
+  try {
+    const r = await fetch(`/api/lxc/${containerId}`);
+    const j = await r.json();
+    if (j.container) {
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = j.container.status;
+      badge.className = 'ct-badge ' + String(j.container.status).toLowerCase();
+      document.getElementById('stIp').textContent = j.container.ipv4 || 'not assigned';
+      if (j.container.ssh_host_port) {
+        document.getElementById('sshCmd').textContent = `ssh root@${j.container.node_address || 'NODE_IP'} -p ${j.container.ssh_host_port}`;
+      }
+      const err = document.getElementById('errBox');
+      if (j.container.error) { err.style.display = 'block'; err.textContent = j.container.error; } else err.style.display = 'none';
+      renderPf(j.port_forwards || [], j.live_forwards || []);
+    }
+  } catch (e) { /* transient */ }
+}
+
+async function doAction(action) {
+  try {
+    const r = await fetch(`/api/lxc/${containerId}/action`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Action failed');
+    showToast(`Container ${action}ed`, 'success');
+    refresh();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function destroyContainer() {
+  const ok = await confirmAction('The container, its rootfs and its port-forward rules are removed from the node permanently.', 'Delete container?');
+  if (!ok) return;
+  try {
+    const r = await fetch(`/api/lxc/${containerId}/action`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'destroy' }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Delete failed');
+    showToast('Container deleted', 'success');
+    setTimeout(() => { window.location.href = '/admin/lxc'; }, 800);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- port forwards ----
+function renderPf(dbRows, live) {
+  const body = document.getElementById('pfBody');
+  if (!dbRows.length) { body.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted);">No port forwards yet.</td></tr>'; return; }
+  body.innerHTML = dbRows.map((pf) => {
+    const liveRule = live.find((l) => l.hostPort === pf.host_port && l.protocol === pf.protocol);
+    return `<tr>
+      <td>${escHtml(pf.protocol)}</td>
+      <td style="font-family:monospace; color:#7DD3FC;">${pf.host_port}</td>
+      <td style="font-family:monospace;">${pf.guest_port}</td>
+      <td>${escHtml(pf.label || '—')}</td>
+      <td>${liveRule ? '<span style="color:#10B981;">✓ active</span>' : '<span style="color:#F59E0B;">not in iptables</span>'}</td>
+      <td><button class="btn btn-ghost btn-sm" style="color:#EF4444;" onclick="delPf(${pf.id})">Remove</button></td>
+    </tr>`;
+  }).join('');
+}
+
+async function addPf() {
+  const guest = parseInt(document.getElementById('pfGuest').value, 10);
+  if (!(guest >= 1 && guest <= 65535)) { showToast('Enter a valid container port', 'error'); return; }
+  try {
+    const r = await fetch(`/api/lxc/${containerId}/ports`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ protocol: document.getElementById('pfProto').value, guest_port: guest, label: document.getElementById('pfLabel').value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Failed');
+    showToast(`Forward added: host ${j.forward.host_port} → ${guest}`, 'success');
+    refresh();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function delPf(id) {
+  try {
+    const r = await fetch(`/api/lxc/${containerId}/ports/${id}`, { method: 'DELETE' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Failed');
+    showToast('Forward removed', 'success');
+    refresh();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- console (real PTY over WebSocket) ----
+let ptyWs = null, ptyConnected = false;
+const ptyBody = document.getElementById('ptyBody');
+const ANSI_COLORS = { '30': '#1F2937', '31': '#EF4444', '32': '#10B981', '33': '#F59E0B', '34': '#3B82F6', '35': '#A855F7', '36': '#22D3EE', '37': '#D1D5DB', '90': '#6B7280', '91': '#F87171', '92': '#34D399', '93': '#FBBF24', '94': '#60A5FA', '95': '#C084FC', '96': '#67E8F9', '97': '#F9FAFB' };
+
+function ansiToHtml(text) {
+  let html = '';
+  let openSpans = 0;
+  const parts = String(text).split(/(\x1b\[[0-9;]*m|\x1b\[[\d;]*[A-Za-z]|\x07)/);
+  for (const part of parts) {
+    if (!part) continue;
+    if (/^\x1b\[([0-9;]*)m$/.test(part)) {
+      const codes = part.slice(2, -1).split(';').filter(Boolean);
+      if (!codes.length || codes.includes('0')) { while (openSpans--) html += '</span>'; openSpans = 0; continue; }
+      for (const c of codes) {
+        const col = ANSI_COLORS[c];
+        if (col) { html += `<span style="color:${col};">`; openSpans++; }
+        else if (c === '1') { html += '<span style="font-weight:700;">'; openSpans++; }
+      }
+      continue;
+    }
+    if (/^\x1b\[/.test(part) || part === '\x07') continue; // cursor/no-op codes
+    html += escHtml(part);
+  }
+  while (openSpans--) html += '</span>';
+  return html;
+}
+
+function appendPty(text) {
+  ptyBody.insertAdjacentHTML('beforeend', ansiToHtml(text));
+  // Cap the buffer
+  while (ptyBody.childNodes.length > 4000) ptyBody.removeChild(ptyBody.firstChild);
+  ptyBody.scrollTop = ptyBody.scrollHeight;
+}
+
+function clearPty() { ptyBody.innerHTML = ''; }
+
+function toggleConsole() { ptyConnected ? closeConsole() : openConsole(); }
+
+function openConsole() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ptyWs = new WebSocket(`${proto}//${location.host}/container-console-ws?container=${containerId}`);
+  ptyWs.onopen = () => ptyWs.send(JSON.stringify({ type: 'open', cols: 110, rows: 32 }));
+  ptyWs.onmessage = (evt) => {
+    try {
+      const msg = JSON.parse(evt.data);
+      if (msg.type === 'output') appendPty(Buffer ? base64Decode(msg.data) : atob(msg.data));
+      else if (msg.type === 'opened') { ptyConnected = true; setPtyState('connected', '#10B981'); document.getElementById('ptyBtn').innerHTML = 'Disconnect'; ptyBody.focus(); }
+      else if (msg.type === 'closed') { setPtyState('closed (' + (msg.reason || '') + ')', '#94A3B8'); ptyConnected = false; document.getElementById('ptyBtn').innerHTML = 'Connect'; ptyWs = null; }
+      else if (msg.type === 'error') { setPtyState('error', '#EF4444'); appendPty('\n[console error] ' + msg.message + '\n'); }
+    } catch (e) {}
+  };
+  ptyWs.onclose = () => { ptyConnected = false; setPtyState('disconnected', '#94A3B8'); document.getElementById('ptyBtn').innerHTML = 'Connect'; ptyWs = null; };
+  setPtyState('connecting…', '#818CF8');
+}
+
+function base64Decode(b64) {
+  if (typeof Buffer !== 'undefined') return Buffer.from(b64, 'base64').toString('utf8');
+  return decodeURIComponent(atob(b64).split('').map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join(''));
+}
+function base64Encode(str) {
+  if (typeof Buffer !== 'undefined') return Buffer.from(str, 'utf8').toString('base64');
+  return btoa(unescape(encodeURIComponent(str)));
+}
+
+function closeConsole() { if (ptyWs) { try { ptyWs.send(JSON.stringify({ type: 'close' })); ptyWs.close(); } catch (e) {} ptyWs = null; } ptyConnected = false; }
+
+function setPtyState(text, color) { const el = document.getElementById('ptyState'); el.textContent = '● ' + text; el.style.color = color || 'var(--text-muted)'; }
+
+// Keyboard input -> base64 frames
+ptyBody.addEventListener('keydown', (e) => {
+  if (!ptyWs || ptyWs.readyState !== 1) return;
+  let data = null;
+  if (e.key === 'Enter') data = '\r';
+  else if (e.key === 'Backspace') data = '\x7f';
+  else if (e.key === 'Tab') data = '\t';
+  else if (e.key === 'ArrowUp') data = '\x1b[A';
+  else if (e.key === 'ArrowDown') data = '\x1b[B';
+  else if (e.key === 'ArrowRight') data = '\x1b[C';
+  else if (e.key === 'ArrowLeft') data = '\x1b[D';
+  else if (e.key === 'Home') data = '\x1b[H';
+  else if (e.key === 'End') data = '\x1b[F';
+  else if (e.ctrlKey && e.key.length === 1) data = String.fromCharCode(e.key.toUpperCase().charCodeAt(0) - 64);
+  else if (e.key.length === 1 && !e.metaKey) data = e.key;
+  if (data !== null) {
+    e.preventDefault();
+    ptyWs.send(JSON.stringify({ type: 'input', data: base64Encode(data) }));
+  }
+});
+
+window.addEventListener('load', () => { refresh(); setInterval(refresh, 10000); if (location.hash === '#console') document.getElementById('console').scrollIntoView(); });
+</script>
+
+  <script src="/js/vnm-motion.js" defer></script>
+</body>
+</html>

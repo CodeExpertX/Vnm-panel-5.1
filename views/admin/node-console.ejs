@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0a0f">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/vnm-motion.css">
+  <link rel="stylesheet" href="/css/vnm-nova.css">
+  <style>
+    /* Hero */
+    .nc-hero { background: var(--glass-bg); backdrop-filter: var(--glass-blur); border:1px solid var(--border-card); border-radius:var(--radius-lg); box-shadow:var(--shadow-card); padding:18px 20px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+    .nc-hero-left { display:flex; align-items:center; gap:13px; min-width:0; }
+    .nc-hero-icon { width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg,rgba(6,182,212,.2),rgba(139,92,246,.2)); border:1px solid rgba(6,182,212,.35); display:flex; align-items:center; justify-content:center; color:#22D3EE; flex-shrink:0; }
+    .nc-title { font-size:17px; font-weight:800; color:var(--text-primary); display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .nc-sub { font-size:12px; color:var(--text-muted); margin-top:3px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .nc-pill { font-size:10px; font-weight:800; letter-spacing:.6px; padding:3px 9px; border-radius:20px; text-transform:uppercase; }
+    .nc-pill.online { background:rgba(16,185,129,.13); color:#10B981; border:1px solid rgba(16,185,129,.3); }
+    .nc-pill.offline { background:rgba(239,68,68,.13); color:#EF4444; border:1px solid rgba(239,68,68,.3); }
+    .nc-pill.audit { background:rgba(139,92,246,.13); color:#A78BFA; border:1px solid rgba(139,92,246,.3); }
+
+    /* Telemetry strip */
+    .nc-telemetry { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin-bottom:16px; }
+    .nc-stat { background: var(--glass-bg); border:1px solid var(--border-card); border-radius:var(--radius-md); padding:14px 16px; }
+    .nc-stat-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+    .nc-stat-label { font-size:10.5px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px; font-weight:700; }
+    .nc-stat-val { font-size:18px; font-weight:800; color:var(--text-primary); }
+    .nc-bar-track { height:5px; border-radius:3px; background:rgba(255,255,255,.06); overflow:hidden; }
+    .nc-bar-fill { height:100%; border-radius:3px; width:0%; transition:width .6s ease; }
+    .nc-stat-foot { display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-muted); margin-top:7px; }
+    .nc-cap-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px; }
+    .nc-cap-chip { display:flex; justify-content:space-between; align-items:center; font-size:10.5px; color:var(--text-secondary); background:rgba(255,255,255,.03); border:1px solid var(--border-subtle); border-radius:6px; padding:5px 8px; }
+    .nc-dot { width:8px; height:8px; border-radius:50%; }
+    .nc-dot.ok { background:#10B981; box-shadow:0 0 8px rgba(16,185,129,.5); }
+    .nc-dot.off { background:#EF4444; }
+    .nc-dot.warn { background:#F59E0B; }
+
+    /* Workbench */
+    .nc-workbench { display:grid; grid-template-columns:290px 1fr; gap:14px; margin-bottom:16px; }
+    @media (max-width: 980px) { .nc-workbench { grid-template-columns:1fr; } }
+    .nc-panel { background: var(--glass-bg); border:1px solid var(--border-card); border-radius:var(--radius-lg); box-shadow:var(--shadow-card); overflow:hidden; }
+    .nc-preset-head { padding:14px 16px 10px; display:flex; justify-content:space-between; align-items:center; }
+    .nc-preset-head h3 { margin:0; font-size:13.5px; color:var(--text-primary); }
+    .nc-search { width:calc(100% - 32px); margin:0 16px 8px; padding:8px 12px; border-radius:8px; background:rgba(255,255,255,.04); border:1px solid var(--border-color); color:var(--text-primary); font-size:12.5px; }
+    .nc-search:focus { outline:none; border-color:rgba(6,182,212,.5); }
+    .nc-cat-tabs { display:flex; gap:5px; padding:0 16px 10px; flex-wrap:wrap; }
+    .nc-cat-btn { font-size:10.5px; font-weight:700; letter-spacing:.4px; padding:5px 10px; border-radius:20px; background:transparent; border:1px solid var(--border-color); color:var(--text-muted); cursor:pointer; }
+    .nc-cat-btn.active { background:rgba(6,182,212,.12); border-color:rgba(6,182,212,.4); color:#22D3EE; }
+    .nc-preset-list { max-height:420px; overflow-y:auto; padding:0 10px 10px; display:flex; flex-direction:column; gap:4px; }
+    .nc-preset-btn { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:9px 10px; border-radius:9px; background:transparent; border:1px solid transparent; cursor:pointer; }
+    .nc-preset-btn:hover { background:rgba(255,255,255,.04); }
+    .nc-preset-btn.active { background:rgba(6,182,212,.08); border-color:rgba(6,182,212,.3); }
+    .nc-preset-ico { width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .nc-preset-ico.sys { background:rgba(16,185,129,.12); color:#10B981; }
+    .nc-preset-ico.net { background:rgba(59,130,246,.12); color:#60A5FA; }
+    .nc-preset-ico.virt { background:rgba(139,92,246,.12); color:#A78BFA; }
+    .nc-preset-name { font-size:12px; font-weight:600; color:var(--text-primary); }
+    .nc-preset-cmd { font-size:10px; color:var(--text-muted); font-family:'SF Mono',monospace; margin-top:2px; }
+    .nc-term-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 14px; background:rgba(255,255,255,.03); border-bottom:1px solid var(--border-subtle); flex-wrap:wrap; }
+    .nc-term-left { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+    .nc-win-dots { display:flex; gap:5px; }
+    .nc-cmd-badge { font-family:'SF Mono',monospace; font-size:12px; color:#7DD3FC; background:rgba(6,182,212,.08); border:1px solid rgba(6,182,212,.2); border-radius:6px; padding:3px 9px; }
+    .nc-term-body { height:420px; overflow-y:auto; padding:14px; font-family:'SF Mono',monospace; font-size:12px; line-height:1.5; color:#D1D5DB; white-space:pre-wrap; word-break:break-word; background:#050507; margin:0; }
+    .nc-term-tools { display:flex; gap:6px; flex-wrap:wrap; }
+    .nc-tool-btn { font-size:11px; padding:5px 10px; border-radius:6px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); color:var(--text-secondary); cursor:pointer; }
+    .nc-tool-btn:hover { color:var(--text-primary); border-color:var(--border-color); }
+    .nc-tool-btn.primary { background:rgba(6,182,212,.12); border-color:rgba(6,182,212,.35); color:#22D3EE; }
+    .nc-term-foot { display:flex; justify-content:space-between; padding:8px 14px; font-size:10.5px; color:var(--text-muted); border-top:1px solid var(--border-subtle); flex-wrap:wrap; gap:6px; }
+
+    /* Interactive PTY */
+    .nc-pty-body { height:380px; overflow-y:auto; padding:14px; font-family:'SF Mono',monospace; font-size:12.5px; line-height:1.45; color:#D1D5DB; white-space:pre-wrap; word-break:break-word; background:#050507; }
+  </style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 15 15"/></symbol>
+    <symbol id="i-mem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19v-3M10 19v-3M14 19v-3M18 19v-3M4 6h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="i-disc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></symbol>
+  </defs>
+</svg>
+
+<div class="admin-wrapper">
+  <%- include('../partials/admin/sidebar') %>
+
+  <div class="admin-main">
+    <%- include('../partials/admin/header') %>
+
+    <div class="page-content">
+      <!-- Hero -->
+      <div class="nc-hero">
+        <div class="nc-hero-left">
+          <div class="nc-hero-icon"><svg width="21" height="21"><use href="#i-terminal"/></svg></div>
+          <div>
+            <div class="nc-title">
+              Node Console — <%= node.name %>
+              <span class="nc-pill <%= node.online ? 'online' : 'offline' %>" id="ncStatePill">● <%= node.online ? 'ONLINE' : 'OFFLINE' %></span>
+              <span class="nc-pill audit">ADMIN · AUDITED</span>
+            </div>
+            <div class="nc-sub">
+              <span><%= node.mode === 'local' ? 'local node (in-process)' : (node.address || 'remote node') %></span>
+              <span>·</span>
+              <span id="ncUptimeMeta">telemetry ready</span>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" onclick="refreshTelemetry()"><svg width="13" height="13"><use href="#i-refresh"/></svg> Refresh telemetry</button>
+          <button class="btn btn-primary btn-sm" onclick="runHealthSuite()"><svg width="13" height="13"><use href="#i-clock"/></svg> Run full health check</button>
+          <a href="/admin/nodes" class="btn btn-ghost btn-sm">← All nodes</a>
+        </div>
+      </div>
+
+      <!-- Telemetry strip -->
+      <div class="nc-telemetry">
+        <div class="nc-stat">
+          <div class="nc-stat-top"><span class="nc-stat-label">CPU &amp; Load</span><span class="nc-stat-val" id="ncCpuVal">—</span></div>
+          <div class="nc-bar-track"><div class="nc-bar-fill" id="ncCpuBar" style="background:linear-gradient(90deg,#06b6d4,#6366f1);"></div></div>
+          <div class="nc-stat-foot"><span id="ncCpuCores">— cores</span><span id="ncLoadAvg">—</span></div>
+        </div>
+        <div class="nc-stat">
+          <div class="nc-stat-top"><span class="nc-stat-label">Memory</span><span class="nc-stat-val" id="ncRamVal">—</span></div>
+          <div class="nc-bar-track"><div class="nc-bar-fill" id="ncRamBar" style="background:linear-gradient(90deg,#8b5cf6,#ec4899);"></div></div>
+          <div class="nc-stat-foot"><span id="ncRamDetail">— / —</span><span id="ncSwapDetail">—</span></div>
+        </div>
+        <div class="nc-stat">
+          <div class="nc-stat-top"><span class="nc-stat-label">Root Filesystem</span><span class="nc-stat-val" id="ncDiskVal">—</span></div>
+          <div class="nc-bar-track"><div class="nc-bar-fill" id="ncDiskBar" style="background:linear-gradient(90deg,#10b981,#06b6d4);"></div></div>
+          <div class="nc-stat-foot"><span id="ncDiskDetail">— / —</span><span id="ncDiskFree">—</span></div>
+        </div>
+        <div class="nc-stat">
+          <div class="nc-stat-top"><span class="nc-stat-label">Engine Matrix</span><span class="nc-pill audit" id="ncAgentVer" style="font-size:9.5px;">NODE</span></div>
+          <div class="nc-cap-grid">
+            <div class="nc-cap-chip"><span>KVM</span><span class="nc-dot off" id="ncCapKvm"></span></div>
+            <div class="nc-cap-chip"><span>QEMU</span><span class="nc-dot off" id="ncCapQemu"></span></div>
+            <div class="nc-cap-chip"><span>LXC</span><span class="nc-dot off" id="ncCapLxc"></span></div>
+            <div class="nc-cap-chip"><span>Bridge</span><span class="nc-dot off" id="ncCapBridge"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagnostics workbench -->
+      <div class="nc-workbench">
+        <div class="nc-panel">
+          <div class="nc-preset-head"><h3>Safe Diagnostics</h3><span class="nc-pill audit" style="font-size:9px;"><%= presets.length %> ALLOWLISTED</span></div>
+          <input type="text" id="ncSearch" class="nc-search" placeholder="Filter diagnostics…" oninput="filterPresets()">
+          <div class="nc-cat-tabs">
+            <button class="nc-cat-btn active" data-cat="all" onclick="setCategory('all', this)">All</button>
+            <button class="nc-cat-btn" data-cat="sys" onclick="setCategory('sys', this)">System</button>
+            <button class="nc-cat-btn" data-cat="net" onclick="setCategory('net', this)">Network</button>
+            <button class="nc-cat-btn" data-cat="virt" onclick="setCategory('virt', this)">Engines</button>
+          </div>
+          <div class="nc-preset-list" id="ncPresetList">
+            <% presets.forEach((p, i) => { %>
+              <button class="nc-preset-btn <%= i === 0 ? 'active' : '' %>" data-preset="<%= p.id %>" data-cat="<%= p.cat %>" onclick="runDiag('<%= p.id %>')">
+                <span class="nc-preset-ico <%= p.cat %>">
+                  <% if (p.cat === 'sys') { %><svg width="14" height="14"><use href="#i-cpu"/></svg><% } else if (p.cat === 'net') { %><svg width="14" height="14"><use href="#i-terminal"/></svg><% } else { %><svg width="14" height="14"><use href="#i-disc"/></svg><% } %>
+                </span>
+                <span>
+                  <div class="nc-preset-name"><%= p.label %></div>
+                  <div class="nc-preset-cmd">$ <%= p.id === 'uptime' ? 'uptime' : p.id.replace(/_/g, ' ') %></div>
+                </span>
+              </button>
+            <% }) %>
+          </div>
+        </div>
+
+        <div class="nc-panel">
+          <div class="nc-term-bar">
+            <div class="nc-term-left">
+              <div class="nc-win-dots"><span style="width:10px;height:10px;border-radius:50%;background:#ef4444;"></span><span style="width:10px;height:10px;border-radius:50%;background:#f59e0b;"></span><span style="width:10px;height:10px;border-radius:50%;background:#10b981;"></span></div>
+              <div class="nc-cmd-badge" id="ncCmdDisplay">$ uptime</div>
+              <span id="ncExitBadge" class="nc-pill online" style="display:none;">EXIT 0</span>
+              <span id="ncDurationBadge" style="font-size:10.5px;color:var(--text-muted);font-family:'SF Mono',monospace;"></span>
+            </div>
+            <div class="nc-term-tools">
+              <button class="nc-tool-btn primary" onclick="rerunDiag()">↻ Re-run</button>
+              <button class="nc-tool-btn" onclick="copyDiag()">Copy</button>
+              <button class="nc-tool-btn" onclick="clearDiag()">Clear</button>
+            </div>
+          </div>
+          <pre class="nc-term-body" id="diagOutput">Select a preset on the left. Every command runs with an argv array — no shell, no injection surface.</pre>
+          <div class="nc-term-foot">
+            <span>Zero-shell-spawn diagnostics · allowlisted argv only · admin + audit-logged</span>
+            <span id="ncExecStamp"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive host shell -->
+      <div class="nc-panel" id="ncPtyCard">
+        <div class="nc-term-bar">
+          <div class="nc-term-left">
+            <div class="nc-win-dots"><span style="width:10px;height:10px;border-radius:50%;background:#ef4444;"></span><span style="width:10px;height:10px;border-radius:50%;background:#f59e0b;"></span><span style="width:10px;height:10px;border-radius:50%;background:#10b981;"></span></div>
+            <strong style="font-size:13px;color:var(--text-primary);">Interactive Host Shell</strong>
+            <span class="nc-pill audit" style="font-size:9.5px;">REAL PTY · AUDIT-LOGGED</span>
+            <span class="nc-pill offline" id="ncPtyState" style="font-size:9.5px;">IDLE</span>
+          </div>
+          <div class="nc-term-tools">
+            <button class="nc-tool-btn primary" id="ncPtyBtn" onclick="toggleShell()">▸ Connect Shell</button>
+            <button class="nc-tool-btn" onclick="clearShell()">Clear</button>
+          </div>
+        </div>
+        <div class="nc-pty-body" id="ncPtyBody" tabindex="0">A real interactive shell on <%= node.name %> (util-linux script(1) PTY). Click Connect Shell — every open is written to the audit log. Idle sessions are closed by the node after 10 minutes.</div>
+      </div>
+    </div>
+
+    <%- include('../partials/admin/footer') %>
+  </div>
+</div>
+
+<script>
+const NODE_ID = <%= node.id %>;
+function escHtml(s) { if (!s && s !== 0) return ''; return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function showToast(msg, type = 'info') {
+  let c = document.getElementById('toastContainer');
+  if (!c) { c = document.createElement('div'); c.id = 'toastContainer'; c.className = 'toast-container'; document.body.appendChild(c); }
+  const t = document.createElement('div'); t.className = `toast toast-${type}`;
+  t.innerHTML = `<span class="toast-message">${escHtml(msg)}</span><button class="toast-close" onclick="this.parentElement.remove()">×</button>`;
+  c.appendChild(t); setTimeout(() => t.remove(), 4500);
+}
+function fmtBytes(b) { if (b === null || b === undefined) return '—'; const u = ['B','KB','MB','GB','TB']; let i = 0, v = b; while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; } return v.toFixed(i === 0 ? 0 : 1) + ' ' + u[i]; }
+
+// ---------------- telemetry ----------------
+async function refreshTelemetry() {
+  try {
+    const r = await fetch('/api/nodes');
+    const data = await r.json();
+    const n = (data.nodes || []).find(x => x.id === NODE_ID);
+    if (!n) return;
+    const cpuPct = n.cpu_usage_percent || 0;
+    const ramPct = n.ram_total ? Math.round((n.ram_used / n.ram_total) * 100) : 0;
+    const diskPct = n.disk_total ? Math.round((n.disk_used / n.disk_total) * 100) : 0;
+    setBar('ncCpuBar', cpuPct); document.getElementById('ncCpuVal').textContent = Math.round(cpuPct) + '%';
+    document.getElementById('ncCpuCores').textContent = (n.cpu_cores || '—') + ' cores · ' + (n.cpu || '').slice(0, 26);
+    setBar('ncRamBar', ramPct); document.getElementById('ncRamVal').textContent = ramPct + '%';
+    document.getElementById('ncRamDetail').textContent = fmtBytes(n.ram_used) + ' / ' + fmtBytes(n.ram_total);
+    setBar('ncDiskBar', diskPct); document.getElementById('ncDiskVal').textContent = diskPct + '%';
+    document.getElementById('ncDiskDetail').textContent = fmtBytes(n.disk_used) + ' / ' + fmtBytes(n.disk_total);
+    document.getElementById('ncUptimeMeta').textContent = 'last seen ' + (n.last_seen ? new Date(n.last_seen.replace(' ', 'T') + (String(n.last_seen).includes('Z') ? '' : 'Z')).toLocaleTimeString() : '—');
+    const pill = document.getElementById('ncStatePill');
+    pill.textContent = '● ' + (n.online ? 'ONLINE' : 'OFFLINE'); pill.className = 'nc-pill ' + (n.online ? 'online' : 'offline');
+    document.getElementById('ncAgentVer').textContent = (n.agent_version || 'local') .slice(0, 14);
+    // capability dots come from the dedicated capabilities call below
+  } catch (e) { /* transient */ }
+
+  // Capability matrix (honest, node-reported)
+  try {
+    const r = await fetch(`/api/nodes/${NODE_ID}/capabilities`);
+    if (r.ok) {
+      const caps = await r.json();
+      setDot('ncCapKvm', caps.kvmDevicePresent);
+      setDot('ncCapQemu', caps.qemuAvailable);
+      setDot('ncCapLxc', caps.lxcAvailable);
+      setDot('ncCapBridge', !!caps.bridge);
+      document.getElementById('ncAgentVer').title = `LXC ${caps.lxcVersion || 'none'} · bridge ${caps.bridge || 'none'}${caps.lxdAvailable ? ' · LXD ' + (caps.lxdVersion || '') : ''}`;
+    }
+  } catch (e) {}
+}
+function setBar(id, pct) { document.getElementById(id).style.width = Math.min(100, Math.max(0, pct)) + '%'; }
+function setDot(id, ok) { const el = document.getElementById(id); el.className = 'nc-dot ' + (ok ? 'ok' : 'off'); }
+
+// ---------------- diagnostics ----------------
+let activePreset = 'uptime';
+const diagOut = document.getElementById('diagOutput');
+
+function setCategory(cat, btn) {
+  document.querySelectorAll('.nc-cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.nc-preset-btn').forEach(b => {
+    b.style.display = (cat === 'all' || b.dataset.cat === cat) ? '' : 'none';
+  });
+}
+function filterPresets() {
+  const q = document.getElementById('ncSearch').value.toLowerCase();
+  document.querySelectorAll('.nc-preset-btn').forEach(b => {
+    const txt = (b.dataset.preset + ' ' + b.textContent).toLowerCase();
+    b.style.display = txt.includes(q) ? '' : 'none';
+  });
+}
+
+async function runDiag(preset) {
+  activePreset = preset;
+  document.querySelectorAll('.nc-preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === preset));
+  document.getElementById('ncCmdDisplay').textContent = '$ ' + preset.replace(/_/g, ' ');
+  document.getElementById('ncExitBadge').style.display = 'none';
+  document.getElementById('ncDurationBadge').textContent = 'running…';
+  diagOut.textContent = 'Running allowlisted diagnostic "' + preset + '" on <%= node.name %>…';
+  try {
+    const r = await fetch(`/api/nodes/${NODE_ID}/diagnose`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ preset }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'diagnostic failed');
+    const text = (j.stdout || '') + (j.stderr ? '\n[stderr]\n' + j.stderr : '');
+    diagOut.textContent = text || '(no output)';
+    const badge = document.getElementById('ncExitBadge');
+    badge.style.display = 'inline-block';
+    badge.textContent = (j.timedOut ? 'TIMEOUT' : 'EXIT ' + j.code);
+    badge.className = 'nc-pill ' + (j.code === 0 && !j.timedOut ? 'online' : 'offline');
+    document.getElementById('ncDurationBadge').textContent = (j.durationMs || 0) + ' ms';
+    document.getElementById('ncExecStamp').textContent = new Date().toLocaleTimeString();
+  } catch (e) {
+    diagOut.textContent = '[error] ' + e.message;
+    document.getElementById('ncDurationBadge').textContent = 'failed';
+  }
+}
+function rerunDiag() { runDiag(activePreset); }
+async function runHealthSuite() {
+  const order = ['uptime', 'memory', 'disk', 'network_links', 'network_routes', 'lxc_list', 'qemu_version'];
+  showToast('Running ' + order.length + ' health diagnostics on <%= node.name %>…', 'info');
+  for (const p of order) { await runDiag(p); }
+  showToast('Health check finished', 'success');
+}
+function copyDiag() { navigator.clipboard && navigator.clipboard.writeText(diagOut.textContent); showToast('Output copied', 'success'); }
+function clearDiag() { diagOut.textContent = ''; }
+
+// ---------------- interactive shell (real PTY) ----------------
+let ptyWs = null, ptyConnected = false;
+const ptyBody = document.getElementById('ncPtyBody');
+const ANSI_COLORS = { '30': '#1F2937', '31': '#EF4444', '32': '#10B981', '33': '#F59E0B', '34': '#3B82F6', '35': '#A855F7', '36': '#22D3EE', '37': '#D1D5DB', '90': '#6B7280', '91': '#F87171', '92': '#34D399', '93': '#FBBF24', '94': '#60A5FA', '95': '#C084FC', '96': '#67E8F9', '97': '#F9FAFB' };
+
+function ansiToHtml(text) {
+  let html = '', openSpans = 0;
+  const parts = String(text).split(/(\x1b\[[0-9;]*m|\x1b\[[\d;]*[A-Za-z]|\x07)/);
+  for (const part of parts) {
+    if (!part) continue;
+    if (/^\x1b\[([0-9;]*)m$/.test(part)) {
+      const codes = part.slice(2, -1).split(';').filter(Boolean);
+      if (!codes.length || codes.includes('0')) { while (openSpans--) html += '</span>'; openSpans = 0; continue; }
+      for (const c of codes) {
+        const col = ANSI_COLORS[c];
+        if (col) { html += `<span style="color:${col};">`; openSpans++; }
+        else if (c === '1') { html += '<span style="font-weight:700;">'; openSpans++; }
+      }
+      continue;
+    }
+    if (/^\x1b\[/.test(part) || part === '\x07') continue;
+    html += escHtml(part);
+  }
+  while (openSpans--) html += '</span>';
+  return html;
+}
+function appendShell(text) {
+  ptyBody.insertAdjacentHTML('beforeend', ansiToHtml(text));
+  while (ptyBody.childNodes.length > 4000) ptyBody.removeChild(ptyBody.firstChild);
+  ptyBody.scrollTop = ptyBody.scrollHeight;
+}
+function clearShell() { ptyBody.innerHTML = ''; }
+function setShellState(text, cls) { const el = document.getElementById('ncPtyState'); el.textContent = text; el.className = 'nc-pill ' + cls; }
+function toggleShell() { ptyConnected ? closeShell() : openShell(); }
+
+function openShell() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ptyWs = new WebSocket(`${proto}//${location.host}/node-console-ws?node=${NODE_ID}`);
+  ptyWs.onopen = () => ptyWs.send(JSON.stringify({ type: 'open', cols: 110, rows: 28 }));
+  ptyWs.onmessage = (evt) => {
+    try {
+      const msg = JSON.parse(evt.data);
+      if (msg.type === 'output') appendShell(b64d(msg.data));
+      else if (msg.type === 'opened') { ptyConnected = true; setShellState('● CONNECTED', 'online'); document.getElementById('ncPtyBtn').textContent = '■ Disconnect'; ptyBody.focus(); }
+      else if (msg.type === 'closed') { setShellState('● CLOSED', 'offline'); ptyConnected = false; document.getElementById('ncPtyBtn').textContent = '▸ Connect Shell'; ptyWs = null; }
+      else if (msg.type === 'error') { setShellState('● ERROR', 'offline'); appendShell('\n[shell error] ' + msg.message + '\n'); }
+    } catch (e) {}
+  };
+  ptyWs.onclose = () => { ptyConnected = false; setShellState('● IDLE', 'offline'); document.getElementById('ncPtyBtn').textContent = '▸ Connect Shell'; ptyWs = null; };
+  setShellState('● CONNECTING…', 'audit');
+}
+function closeShell() { if (ptyWs) { try { ptyWs.send(JSON.stringify({ type: 'close' })); ptyWs.close(); } catch (e) {} ptyWs = null; } ptyConnected = false; }
+
+function b64d(b64) {
+  if (typeof Buffer !== 'undefined') return Buffer.from(b64, 'base64').toString('utf8');
+  return decodeURIComponent(atob(b64).split('').map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join(''));
+}
+function b64e(str) {
+  if (typeof Buffer !== 'undefined') return Buffer.from(str, 'utf8').toString('base64');
+  return btoa(unescape(encodeURIComponent(str)));
+}
+
+ptyBody.addEventListener('keydown', (e) => {
+  if (!ptyWs || ptyWs.readyState !== 1) return;
+  let data = null;
+  if (e.key === 'Enter') data = '\r';
+  else if (e.key === 'Backspace') data = '\x7f';
+  else if (e.key === 'Tab') data = '\t';
+  else if (e.key === 'ArrowUp') data = '\x1b[A';
+  else if (e.key === 'ArrowDown') data = '\x1b[B';
+  else if (e.key === 'ArrowRight') data = '\x1b[C';
+  else if (e.key === 'ArrowLeft') data = '\x1b[D';
+  else if (e.key === 'Home') data = '\x1b[H';
+  else if (e.key === 'End') data = '\x1b[F';
+  else if (e.ctrlKey && e.key.length === 1) data = String.fromCharCode(e.key.toUpperCase().charCodeAt(0) - 64);
+  else if (e.key.length === 1 && !e.metaKey) data = e.key;
+  if (data !== null) { e.preventDefault(); ptyWs.send(JSON.stringify({ type: 'input', data: b64e(data) })); }
+});
+
+window.addEventListener('load', () => { refreshTelemetry(); setInterval(refreshTelemetry, 15000); });
+window.addEventListener('beforeunload', closeShell);
+</script>
+
+  <script src="/js/vnm-motion.js" defer></script>
+</body>
+</html>

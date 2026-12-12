@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0a0f">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/vnm-motion.css">
+  <link rel="stylesheet" href="/css/vnm-nova.css">
+  <style>
+    .wizard-card { background: var(--glass-bg); backdrop-filter: var(--glass-blur); border:1px solid var(--border-card); border-radius:var(--radius-lg); box-shadow:var(--shadow-card); padding:20px; margin-bottom:16px; }
+    .img-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
+    .img-option { position:relative; border:1px solid var(--border-card); border-radius:var(--radius-md); padding:12px 14px; cursor:pointer; transition:all 0.15s ease; background:rgba(255,255,255,0.02); }
+    .img-option:hover { border-color: var(--border-color); }
+    .img-option.selected { border-color:#8B5CF6; background:rgba(139,92,246,0.07); box-shadow:0 0 0 1px rgba(139,92,246,0.3); }
+    .img-option input { position:absolute; opacity:0; }
+    .img-name { font-size:13px; font-weight:600; color:var(--text-primary); }
+    .img-sub { font-size:11px; color:var(--text-muted); margin-top:3px; }
+    .cap-warn { padding:14px 16px; border-radius:var(--radius-md); border:1px solid rgba(245,158,11,0.3); background:rgba(245,158,11,0.08); color:#F59E0B; font-size:13px; margin-bottom:16px; }
+    .cap-warn code { color:#FBBF24; }
+    .cap-ok { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#10B981; }
+    .res-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; }
+    .preview-box { background:rgba(139,92,246,0.05); border:1px solid rgba(139,92,246,0.2); border-radius:var(--radius-md); padding:14px; font-size:12.5px; }
+    .preview-row { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--border-subtle); }
+    .preview-row:last-child { border-bottom:none; }
+    .preview-row .k { color:var(--text-muted); }
+    .preview-row .v { color:var(--text-primary); font-weight:600; font-family:'SF Mono',monospace; font-size:11.5px; }
+    .lxd-chip { display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:700; letter-spacing:.6px; color:#A78BFA; background:rgba(139,92,246,.1); border:1px solid rgba(139,92,246,.25); padding:3px 8px; border-radius:6px; }
+  </style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol>
+  </defs>
+</svg>
+
+<div class="admin-wrapper">
+  <%- include('../partials/users/sidebar') %>
+
+  <div class="admin-main">
+    <%- include('../partials/admin/header') %>
+
+    <div class="admin-content">
+      <div class="page-header">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div style="width:38px; height:38px; border-radius:11px; background:linear-gradient(135deg,rgba(139,92,246,0.18),rgba(6,182,212,0.18)); border:1px solid var(--border-color); display:flex; align-items:center; justify-content:center; color:#A78BFA;"><svg width="19" height="19"><use href="#i-layers"/></svg></div>
+          <div>
+            <h1 class="page-title" style="display:flex;align-items:center;gap:10px;">Create LXD Container <span class="lxd-chip">LXD</span></h1>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">A real system container on the node's LXD daemon — image-backed, DHCP networking, boots in seconds</p>
+          </div>
+        </div>
+        <div class="page-actions">
+          <a href="/lxd" class="btn btn-ghost btn-sm">← My LXD Containers</a>
+        </div>
+      </div>
+
+      <div id="capBox" class="cap-warn" style="display:none;"></div>
+
+      <!-- Node + image -->
+      <div class="wizard-card">
+        <div class="card-title" style="margin-bottom:14px;">Target node &amp; OS image</div>
+        <div class="form-group">
+          <label class="form-label">Node</label>
+          <select class="form-control" id="fNode" onchange="checkCaps()">
+            <% nodes.forEach((n) => { %>
+              <option value="<%= n.id %>" <%= n.online ? '' : 'disabled' %>><%= n.name %> (<%= n.mode %><%= n.online ? ', online' : ', offline' %>)</option>
+            <% }) %>
+          </select>
+          <div class="form-hint">The node needs the LXD daemon (<code>apt install lxd && lxd init</code>). Offline nodes can't take new containers.</div>
+        </div>
+        <div class="form-group" style="margin-top:14px;">
+          <label class="form-label">OS image <span id="capStatus"></span></label>
+          <div class="img-grid" id="imgGrid">
+            <% const imgEntries = Object.entries(images || {}); imgEntries.forEach(([key, img], i) => { %>
+              <label class="img-option <%= i === 0 ? 'selected' : '' %>">
+                <input type="radio" name="image" value="<%= key %>" <%= i === 0 ? 'checked' : '' %> onchange="pickImage(this)">
+                <div class="img-name"><%= img.label %></div>
+                <div class="img-sub"><%= img.image %></div>
+              </label>
+            <% }) %>
+          </div>
+          <div class="form-hint">Images are pulled from the public <code>images:</code> remote on first deploy (can take a minute).</div>
+        </div>
+      </div>
+
+      <!-- Identity -->
+      <div class="wizard-card">
+        <div class="card-title" style="margin-bottom:14px;">Identity &amp; resources</div>
+        <div class="res-grid">
+          <div class="form-group">
+            <label class="form-label">Container name</label>
+            <input type="text" class="form-control" id="fName" placeholder="web-01" maxlength="39">
+            <div class="form-hint">Letters, numbers, - and _ (starts alphanumeric)</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hostname (optional)</label>
+            <input type="text" class="form-control" id="fHostname" placeholder="web-01">
+          </div>
+          <div class="form-group">
+            <label class="form-label">vCPU cores</label>
+            <input type="number" class="form-control" id="fCpu" value="1" min="1" max="32">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Memory (MB)</label>
+            <input type="number" class="form-control" id="fRam" value="512" min="64" max="65536" step="64">
+          </div>
+        </div>
+      </div>
+
+      <!-- Access -->
+      <div class="wizard-card">
+        <div class="card-title" style="margin-bottom:14px;">Access</div>
+        <div class="res-grid">
+          <div class="form-group">
+            <label class="form-label">Root password (optional)</label>
+            <input type="text" class="form-control" id="fPassword" placeholder="set at first start if empty">
+            <div class="form-hint">Applied while the instance is stopped.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">SSH public key (optional)</label>
+            <input type="text" class="form-control" id="fSshKey" placeholder="ssh-ed25519 AAAA…">
+            <div class="form-hint">Injected into /root/.ssh/authorized_keys.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Review -->
+      <div class="wizard-card">
+        <div class="card-title" style="margin-bottom:14px;">Review</div>
+        <div class="preview-box" id="preview"></div>
+        <div style="display:flex; justify-content:flex-end; margin-top:16px; gap:10px;">
+          <a href="/lxd" class="btn btn-ghost">Cancel</a>
+          <button class="btn btn-primary" id="createBtn" onclick="createContainer()">
+            <svg width="14" height="14"><use href="#i-check"/></svg>&nbsp; Deploy LXD Container
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <%- include('../partials/admin/footer') %>
+  </div>
+</div>
+
+<script>
+function escHtml(s) { if (!s && s !== 0) return ''; return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function showToast(msg, type = 'info') {
+  let c = document.getElementById('toastContainer');
+  if (!c) { c = document.createElement('div'); c.id = 'toastContainer'; c.className = 'toast-container'; document.body.appendChild(c); }
+  const t = document.createElement('div'); t.className = `toast toast-${type}`;
+  t.innerHTML = `<span class="toast-message">${escHtml(msg)}</span><button class="toast-close" onclick="this.parentElement.remove()">×</button>`;
+  c.appendChild(t); setTimeout(() => t.remove(), 5000);
+}
+
+const IMAGES = <%- JSON.stringify(Object.entries(images || {}).map(([key, img]) => ({ key, label: img.label, image: img.image }))) %>;
+let selectedImage = IMAGES[0];
+
+function pickImage(input) {
+  document.querySelectorAll('.img-option').forEach(el => el.classList.remove('selected'));
+  input.closest('.img-option').classList.add('selected');
+  selectedImage = IMAGES.find(t => t.key === input.value);
+  updatePreview();
+}
+
+function field(id) { return document.getElementById(id); }
+
+// Honest capability check BEFORE anything is submitted: Deploy stays
+// disabled until the selected node reports a working LXD daemon.
+async function checkCaps() {
+  const nodeId = field('fNode').value;
+  const box = field('capBox'), status = field('capStatus'), btn = field('createBtn');
+  btn.disabled = true;
+  status.innerHTML = '<span style="color:var(--text-muted)">checking node…</span>';
+  box.style.display = 'none';
+  try {
+    const r = await fetch(`/api/lxd/capabilities?node_id=${encodeURIComponent(nodeId)}`);
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'capability check failed');
+    const caps = await r.json();
+    if (!caps.lxdAvailable) {
+      box.style.display = 'block';
+      box.innerHTML = `<strong>This node cannot run LXD containers yet.</strong><br>
+        The LXD daemon was not reachable on the node. Install it there with <code>apt install lxd</code> (then <code>lxd init</code>),
+        and reload this page. Nothing is faked — the Deploy button stays disabled.`;
+      status.innerHTML = '<span style="color:#EF4444">✗ LXD unavailable</span>';
+      return;
+    }
+    status.innerHTML = `<span class="cap-ok">✓ LXD ${escHtml(caps.lxdVersion || '')} · ${(caps.storagePools || []).length} storage pool(s)</span>`;
+    if (caps.root === false) {
+      box.style.display = 'block';
+      box.innerHTML = `LXD is installed but the panel/agent is not running as root — creation may fail at the proxy-device step.`;
+    }
+    btn.disabled = false;
+  } catch (e) {
+    box.style.display = 'block';
+    box.innerHTML = `Could not read this node's capabilities: ${escHtml(e.message)}`;
+    status.innerHTML = `<span style="color:#EF4444">✗ ${escHtml(e.message)}</span>`;
+  }
+}
+
+function updatePreview() {
+  const name = field('fName').value || '—';
+  const nodeSel = field('fNode');
+  const nodeName = nodeSel.options[nodeSel.selectedIndex] ? nodeSel.options[nodeSel.selectedIndex].text : '—';
+  field('preview').innerHTML = `
+    <div class="preview-row"><span class="k">Name</span><span class="v">${escHtml(name)}</span></div>
+    <div class="preview-row"><span class="k">Image</span><span class="v">${escHtml(selectedImage.label)}</span></div>
+    <div class="preview-row"><span class="k">Node</span><span class="v">${escHtml(nodeName)}</span></div>
+    <div class="preview-row"><span class="k">Resources</span><span class="v">${field('fCpu').value} vCPU · ${field('fRam').value} MB</span></div>
+    <div class="preview-row"><span class="k">Network</span><span class="v">DHCP on lxdbr0 + SSH proxy device (host port 2830+)</span></div>`;
+}
+
+async function createContainer() {
+  const btn = field('createBtn');
+  const name = field('fName').value.trim();
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,38}$/.test(name)) { showToast('Container name: 1-39 chars, letters/numbers/-/_ , starting alphanumeric', 'error'); return; }
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" style="width:13px;height:13px;display:inline-block;vertical-align:-2px;"></span>&nbsp; Provisioning (image download can take a minute)…';
+  try {
+    const r = await fetch('/api/lxd', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name,
+        hostname: field('fHostname').value.trim() || name,
+        node_id: parseInt(field('fNode').value, 10),
+        image: selectedImage.key,
+        cpu_cores: parseInt(field('fCpu').value, 10) || 1,
+        memory_mb: parseInt(field('fRam').value, 10) || 512,
+        root_password: field('fPassword').value || undefined,
+        ssh_public_key: field('fSshKey').value || undefined,
+      }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Creation failed');
+    showToast('LXD container deployed', 'success');
+    setTimeout(() => { window.location.href = `/lxd/${j.container.id}`; }, 900);
+  } catch (e) {
+    showToast(e.message, 'error');
+    btn.disabled = false;
+    btn.innerHTML = '<svg width="14" height="14"><use href="#i-check"/></svg>&nbsp; Deploy LXD Container';
+  }
+}
+
+window.addEventListener('load', () => { checkCaps(); updatePreview(); ['fName', 'fCpu', 'fRam'].forEach(id => field(id).addEventListener('input', updatePreview)); });
+</script>
+
+  <script src="/js/vnm-motion.js" defer></script>
+</body>
+</html>

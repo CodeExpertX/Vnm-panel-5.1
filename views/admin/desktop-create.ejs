@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0a0f">
+  <title><%= title || 'Desktop Workspace Create - VNM Panel' %></title>
+  <link rel="icon" href="<%= siteLogo %>" type="image/png">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/vnm-motion.css">
+  <link rel="stylesheet" href="/css/vnm-nova.css">
+  <link rel="stylesheet" href="/css/vnm-platform.css">
+  <style>
+    .dwc-wrap { max-width: 960px; margin: 0 auto; }
+    .dwc-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0 24px; }
+    @media (max-width: 780px) { .dwc-cards { grid-template-columns: 1fr; } }
+    .dwc-card {
+      position: relative; background: rgba(17, 19, 27, 0.85); border: 1.5px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px; padding: 18px; cursor: pointer; transition: all .18s ease;
+      display: flex; align-items: flex-start; gap: 14px;
+    }
+    .dwc-card:hover { border-color: rgba(148, 163, 184, 0.38); background: rgba(25, 28, 39, 0.9); }
+    .dwc-card.selected { border-color: #22d3ee; background: rgba(34, 211, 238, 0.06); box-shadow: 0 0 0 1px rgba(34,211,238,0.25); }
+    .dwc-radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #475569; margin-top: 2px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .dwc-card.selected .dwc-radio { border-color: #22d3ee; }
+    .dwc-card.selected .dwc-radio::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #22d3ee; }
+    .dwc-title-row { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: #f8fafc; margin-bottom: 6px; }
+    .dwc-title-row img { width: 18px; height: 18px; object-fit: contain; }
+    .dwc-desc { font-size: 12.5px; color: #94a3b8; line-height: 1.45; }
+    .dwc-panel { background: var(--bg-card, #11131b); border: 1px solid rgba(148,163,184,0.14); border-radius: 14px; padding: 22px; }
+    .dwc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    @media (max-width: 680px) { .dwc-grid { grid-template-columns: 1fr; } }
+    .dwc-field label { display: block; font-size: 12px; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+    .dwc-field input, .dwc-field select {
+      width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.2);
+      background: rgba(5, 7, 12, 0.7); color: #f1f5f9; font-size: 13.5px;
+    }
+    .dwc-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+    .dwc-btn { padding: 10px 18px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; border: 1px solid rgba(148,163,184,0.2); background: rgba(255,255,255,0.05); color: #e2e8f0; text-decoration: none; }
+    .dwc-btn-primary { background: linear-gradient(120deg, #22d3ee, #818cf8); color: #041018; border: none; font-weight: 700; }
+    .dwc-btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .dwc-note { font-size: 12px; color: #94a3b8; background: rgba(34,211,238,0.06); border: 1px solid rgba(34,211,238,0.18); border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+<div class="admin-wrapper">
+  <%- include('../partials/admin/sidebar') %>
+  <div class="admin-main">
+    <%- include('../partials/admin/header') %>
+    <div class="admin-content">
+      <div class="dwc-wrap">
+        <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <h1 class="page-title">Desktop Workspace Create</h1>
+            <p style="color:#94a3b8;font-size:13px;margin:4px 0 0;">Choose your desktop environment — Linux Desktop, Windows, or macOS.</p>
+          </div>
+          <a href="/admin/desktops" class="dwc-btn">Back to Workspaces</a>
+        </div>
+
+        <div id="kvmStatusBanner" class="dwc-note" style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;"><span>Checking host acceleration (KVM / TCG)...</span></div>
+
+        <!-- 3-Card OS Selector -->
+        <div class="dwc-cards">
+          <div class="dwc-card selected" data-os="linux" onclick="selectDesktopOS('linux')">
+            <div class="dwc-radio"></div>
+            <div>
+              <div class="dwc-title-row"><img src="/images/os/ubuntu.svg" alt="Linux"> Linux Desktop</div>
+              <div class="dwc-desc">Start from Ubuntu or Debian with XFCE4 GUI, Terminal, noVNC &amp; xRDP.</div>
+            </div>
+          </div>
+
+          <div class="dwc-card" data-os="windows" onclick="selectDesktopOS('windows')">
+            <div class="dwc-radio"></div>
+            <div>
+              <div class="dwc-title-row"><img src="/images/os/windows.svg" alt="Windows"> Windows</div>
+              <div class="dwc-desc">Run Windows 10 / 11 / Server from an ISO with UEFI, Hyper-V &amp; noVNC.</div>
+            </div>
+          </div>
+
+          <div class="dwc-card" data-os="macos" onclick="selectDesktopOS('macos')">
+            <div class="dwc-radio"></div>
+            <div>
+              <div class="dwc-title-row"><img src="/images/os/generic.svg" alt="macOS"> macOS</div>
+              <div class="dwc-desc">Run macOS from an OpenCore/macOS ISO image with noVNC Computer view.</div>
+            </div>
+          </div>
+        </div>
+
+        <form id="createDesktopForm" class="dwc-panel">
+          <div id="osHint" class="dwc-note">
+            <strong>Linux Desktop:</strong> Uses your cloud image cache + automatic XFCE4 &amp; xRDP setup. Includes split-pane Terminal + Desktop view.
+          </div>
+
+          <div class="dwc-grid">
+            <div class="dwc-field">
+              <label>Workspace Name</label>
+              <input type="text" id="vm_name" required placeholder="e.g. dev-desktop-1" pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{0,62}">
+            </div>
+
+            <!-- Linux Distro Picker -->
+            <div class="dwc-field" id="linuxTplWrap">
+              <label>Linux Desktop Image</label>
+              <select id="os_template">
+                <option value="linux_desktop_ubuntu">Ubuntu 24.04 Desktop (XFCE4 + xRDP)</option>
+                <option value="linux_desktop_debian">Debian 12 Desktop (XFCE4 + xRDP)</option>
+              </select>
+            </div>
+
+            <!-- Windows / macOS ISO Picker -->
+            <div class="dwc-field" id="isoWrap" style="display:none;">
+              <label>Boot ISO (from VNM ISO Library)</label>
+              <select id="iso_file">
+                <option value="">Loading ISOs...</option>
+              </select>
+            </div>
+
+            <div class="dwc-field">
+              <label>CPU Cores</label>
+              <input type="number" id="custom_cpus" value="2" min="1" max="64" required>
+            </div>
+
+            <div class="dwc-field">
+              <label>Memory (MB)</label>
+              <input type="number" id="custom_memory" value="4096" min="512" step="512" required>
+            </div>
+
+            <div class="dwc-field">
+              <label>Disk Size</label>
+              <input type="text" id="disk_size" value="30G" required placeholder="e.g. 30G, 60G">
+            </div>
+
+            <div class="dwc-field">
+              <label>Target Node</label>
+              <select id="node_id">
+                <option value="">Localhost (Default)</option>
+              </select>
+            </div>
+
+            <div class="dwc-field">
+              <label>Username</label>
+              <input type="text" id="custom_username" value="ubuntu" required>
+            </div>
+
+            <div class="dwc-field">
+              <label>Password</label>
+              <input type="password" id="custom_password" value="ubuntu" required>
+            </div>
+          </div>
+
+          <div id="createErr" style="color:#f87171;font-size:13px;margin-top:12px;display:none;"></div>
+
+          <div class="dwc-actions">
+            <a href="/admin/desktops" class="dwc-btn">Cancel</a>
+            <button type="submit" id="submitBtn" class="dwc-btn dwc-btn-primary">Create Desktop Workspace</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <%- include('../partials/admin/footer') %>
+  </div>
+</div>
+
+<script>
+let selectedOS = 'linux';
+
+function selectDesktopOS(os) {
+  selectedOS = os;
+  document.querySelectorAll('.dwc-card').forEach(c => c.classList.toggle('selected', c.dataset.os === os));
+  const linuxWrap = document.getElementById('linuxTplWrap');
+  const isoWrap = document.getElementById('isoWrap');
+  const hint = document.getElementById('osHint');
+  const uInput = document.getElementById('custom_username');
+  const pInput = document.getElementById('custom_password');
+  const diskInput = document.getElementById('disk_size');
+  const memInput = document.getElementById('custom_memory');
+
+  if (os === 'linux') {
+    linuxWrap.style.display = 'block';
+    isoWrap.style.display = 'none';
+    uInput.value = 'ubuntu'; pInput.value = 'ubuntu';
+    diskInput.value = '30G'; memInput.value = '4096';
+    hint.innerHTML = '<strong>Linux Desktop:</strong> Uses your cloud image cache + automatic XFCE4 &amp; xRDP setup. Includes split-pane Terminal + Desktop view.';
+  } else if (os === 'windows') {
+    linuxWrap.style.display = 'none';
+    isoWrap.style.display = 'block';
+    uInput.value = 'Administrator'; pInput.value = 'Admin@1234';
+    diskInput.value = '60G'; memInput.value = '4096';
+    hint.innerHTML = '<strong>Windows:</strong> Boots with q35, UEFI (OVMF), Hyper-V enlightenments, localtime RTC, usb-tablet &amp; RDP (:3389). Opens in full Desktop view.';
+  } else {
+    linuxWrap.style.display = 'none';
+    isoWrap.style.display = 'block';
+    uInput.value = 'macos'; pInput.value = 'macos';
+    diskInput.value = '60G'; memInput.value = '4096';
+    hint.innerHTML = '<strong>macOS:</strong> Boots with q35, UEFI &amp; usb-tablet from your OpenCore/macOS ISO. Opens in full Desktop view.';
+  }
+}
+
+async function initDropdowns() {
+  try {
+    const isoRes = await fetch('/api/iso-list');
+    const isos = await isoRes.json();
+    const sel = document.getElementById('iso_file');
+    if (Array.isArray(isos) && isos.length > 0) {
+      sel.innerHTML = isos.map(f => `<option value="${f}">${f}</option>`).join('');
+    } else {
+      sel.innerHTML = '<option value="">No .iso files found in ISO directory</option>';
+    }
+  } catch (e) {}
+
+  try {
+    const nodeRes = await fetch('/api/nodes');
+    const nodes = await nodeRes.json();
+    const nSel = document.getElementById('node_id');
+    if (Array.isArray(nodes)) {
+      nodes.forEach(n => {
+        const opt = document.createElement('option');
+        opt.value = n.id;
+        opt.textContent = `${n.name} (${n.status || 'online'})`;
+        nSel.appendChild(opt);
+      });
+    }
+  } catch (e) {}
+}
+
+document.getElementById('createDesktopForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errEl = document.getElementById('createErr');
+  const btn = document.getElementById('submitBtn');
+  errEl.style.display = 'none';
+
+  const payload = {
+    vm_name: document.getElementById('vm_name').value.trim(),
+    os_category: 'desktop',
+    desktop_os: selectedOS,
+    custom_cpus: parseInt(document.getElementById('custom_cpus').value, 10),
+    custom_memory: parseInt(document.getElementById('custom_memory').value, 10),
+    disk_size: document.getElementById('disk_size').value.trim(),
+    custom_username: document.getElementById('custom_username').value.trim(),
+    custom_password: document.getElementById('custom_password').value,
+    node_id: document.getElementById('node_id').value || undefined,
+    network_type: 'nat'
+  };
+
+  if (selectedOS === 'linux') {
+    payload.os_template = document.getElementById('os_template').value;
+  } else {
+    const iso = document.getElementById('iso_file').value;
+    if (!iso) {
+      errEl.textContent = 'Please upload a Windows or macOS .iso into VNM ISO storage first.';
+      errEl.style.display = 'block';
+      return;
+    }
+    payload.iso_file = iso;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Creating Workspace...';
+  try {
+    const res = await fetch('/api/vms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || data.error || 'Failed to create workspace');
+    const newId = data.vm_id || (data.vm && data.vm.vm_id);
+    if (newId) {
+      await fetch(`/api/vms/${newId}/start`, { method: 'POST' }).catch(() => {});
+      window.location.href = `/admin/desktops/${newId}`;
+    } else {
+      window.location.href = '/admin/desktops';
+    }
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Create Desktop Workspace';
+  }
+});
+
+async function checkCapabilities() {
+  const el = document.getElementById('kvmStatusBanner');
+  try {
+    const res = await fetch('/api/desktops/capabilities');
+    const c = await res.json();
+    if (c.kvm) {
+      el.style.borderColor = 'rgba(16,185,129,0.35)';
+      el.style.background = 'rgba(16,185,129,0.08)';
+      el.innerHTML = '<span><strong style="color:#34d399;">● KVM Hardware Acceleration Ready</strong> — Full speed for Linux Desktop, Windows &amp; macOS.</span>';
+    } else {
+      el.style.borderColor = 'rgba(245,158,11,0.35)';
+      el.style.background = 'rgba(245,158,11,0.08)';
+      el.innerHTML = '<span><strong style="color:#fbbf24;">● No KVM Detected (Multi-Thread TCG Mode)</strong> — Linux Desktop works out of the box; Windows/macOS will run in software emulation unless you select a KVM remote node.</span>';
+    }
+  } catch (e) {
+    el.style.display = 'none';
+  }
+}
+checkCapabilities();
+initDropdowns();
+</script>
+</body>
+</html>

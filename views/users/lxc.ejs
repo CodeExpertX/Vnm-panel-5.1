@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0a0f">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/vnm-motion.css">
+  <link rel="stylesheet" href="/css/vnm-nova.css">
+  <style>
+    .ct-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; margin-top:20px; }
+    .ct-card { position:relative; background:var(--glass-bg); backdrop-filter:var(--glass-blur); border:1px solid var(--border-card); border-radius:var(--radius-lg); box-shadow:var(--shadow-card); padding:18px; overflow:hidden; transition:all .18s ease; }
+    .ct-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,#06B6D4,#8B5CF6); opacity:.55; }
+    .ct-card.running::before { background:linear-gradient(90deg,transparent,#10B981,transparent); opacity:.8; }
+    .ct-card:hover { border-color:var(--border-color); transform:translateY(-2px); }
+    .ct-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:12px; }
+    .ct-name-row { display:flex; align-items:center; gap:10px; min-width:0; }
+    .ct-icon { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,rgba(6,182,212,.16),rgba(139,92,246,.16)); border:1px solid rgba(6,182,212,.3); display:flex; align-items:center; justify-content:center; color:#22D3EE; flex-shrink:0; }
+    .ct-name { font-size:14.5px; font-weight:700; color:var(--text-primary); }
+    .ct-sub { font-size:11px; color:var(--text-muted); margin-top:2px; }
+    .ct-badge { font-size:9.5px; text-transform:uppercase; letter-spacing:.6px; padding:3px 9px; border-radius:20px; font-weight:700; flex-shrink:0; }
+    .ct-badge.running { background:rgba(16,185,129,.14); color:#10B981; border:1px solid rgba(16,185,129,.3); }
+    .ct-badge.stopped { background:rgba(148,163,184,.14); color:#94A3B8; border:1px solid rgba(148,163,184,.3); }
+    .ct-badge.creating { background:rgba(99,102,241,.14); color:#818CF8; border:1px solid rgba(99,102,241,.3); }
+    .ct-badge.error { background:rgba(239,68,68,.14); color:#EF4444; border:1px solid rgba(239,68,68,.3); }
+    .ct-row { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid var(--border-subtle); font-size:12px; }
+    .ct-row:last-child { border-bottom:none; }
+    .ct-row .k { color:var(--text-muted); }
+    .ct-row .v { color:var(--text-secondary); font-family:'SF Mono',monospace; font-size:11.5px; }
+    .ct-row .v.ip { color:#22D3EE; font-weight:600; }
+    .ct-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+    .ct-empty { grid-column:1/-1; }
+    .ct-error { margin-top:10px; padding:8px 10px; border-radius:8px; font-size:11.5px; color:#EF4444; background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.2); word-break:break-word; }
+  </style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+  </defs>
+</svg>
+
+<div class="admin-wrapper">
+  <%- include('../partials/users/sidebar') %>
+
+  <div class="admin-main">
+    <%- include('../partials/admin/header') %>
+
+    <div class="admin-content">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" style="display:flex;align-items:center;gap:10px;">My Containers <span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.6px;color:#22D3EE;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.25);padding:3px 8px;border-radius:6px;">LXC</span></h1>
+          <p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Lightweight containers with a real static IPv4 on the node's NAT bridge — separate from your KVM VMs</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-ghost btn-sm" onclick="loadContainers()">↻ Refresh</button>
+          <a href="/vms" class="btn btn-outline btn-sm">→ My KVM VMs</a>
+        </div>
+      </div>
+
+      <div class="ct-grid" id="ctGrid">
+        <div class="empty-state ct-empty" style="padding:40px; color:var(--text-muted);">Loading…</div>
+      </div>
+    </div>
+
+    <%- include('../partials/admin/footer') %>
+  </div>
+</div>
+
+<script>
+function escHtml(s) { if (!s && s !== 0) return ''; return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+async function loadContainers() {
+  try {
+    const r = await fetch('/api/lxc');
+    const data = await r.json();
+    render(data.containers || []);
+  } catch (e) {
+    document.getElementById('ctGrid').innerHTML = '<div class="ct-empty empty-state" style="padding:40px;">Could not load containers</div>';
+  }
+}
+
+function render(containers) {
+  const grid = document.getElementById('ctGrid');
+  if (!containers.length) {
+    grid.innerHTML = `<div class="empty-state ct-empty" style="padding:50px; text-align:center;">
+      <div style="font-size:15px; font-weight:600; color:var(--text-primary); margin-bottom:6px;">No containers yet</div>
+      <div style="color:var(--text-muted); font-size:13px;">Containers are provisioned by your admin — ask for one to be created for your account.</div>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = containers.map((c) => `
+    <div class="ct-card ${String(c.status).toLowerCase()}">
+      <div class="ct-head">
+        <div class="ct-name-row">
+          <div class="ct-icon">◈</div>
+          <div>
+            <div class="ct-name">${escHtml(c.name)}</div>
+            <div class="ct-sub">${escHtml(c.template || '')} · ${c.cpu_cores || 1} vCPU · ${c.memory_mb || 256} MB</div>
+          </div>
+        </div>
+        <span class="ct-badge ${String(c.status).toLowerCase()}">${escHtml(c.status)}</span>
+      </div>
+      <div>
+        <div class="ct-row"><span class="k">Private IPv4</span><span class="v ip">${c.ipv4 ? escHtml(c.ipv4) : 'not assigned'}</span></div>
+        <div class="ct-row"><span class="k">SSH</span><span class="v">${c.ssh_host_port ? 'host port ' + c.ssh_host_port : '—'}</span></div>
+      </div>
+      ${c.error ? `<div class="ct-error">${escHtml(c.error)}</div>` : ''}
+      <div class="ct-actions">
+        <a class="btn btn-outline btn-sm" href="/lxc/${c.id}">Details${String(c.status).toLowerCase() === 'running' ? ' & Console' : ''}</a>
+        ${String(c.status).toLowerCase() === 'running'
+          ? `<button class="btn btn-warning btn-sm" onclick="doAction(${c.id}, 'stop')">■ Stop</button>`
+          : `<button class="btn btn-success btn-sm" onclick="doAction(${c.id}, 'start')">▶ Start</button>`}
+      </div>
+    </div>`).join('');
+}
+
+async function doAction(id, action) {
+  try {
+    const r = await fetch(`/api/lxc/${id}/action`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Action failed');
+    loadContainers();
+  } catch (e) { alert(e.message); }
+}
+
+window.addEventListener('load', loadContainers);
+</script>
+
+  <script src="/js/vnm-motion.js" defer></script>
+</body>
+</html>

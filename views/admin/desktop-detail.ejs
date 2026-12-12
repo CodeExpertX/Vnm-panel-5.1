@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0a0f">
+  <title><%= title || 'Desktop Workspace - VNM Panel' %></title>
+  <link rel="icon" href="<%= siteLogo %>" type="image/png">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/vnm-nova.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; background: #090a0f; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; overflow: hidden; }
+    .ws-shell { display: flex; flex-direction: column; height: 100vh; }
+
+    /* Header Bar */
+    .ws-topbar {
+      height: 52px; background: #0f1117; border-bottom: 1px solid rgba(148,163,184,0.14);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 16px; flex-shrink: 0;
+    }
+    .ws-top-left { display: flex; align-items: center; gap: 12px; }
+    .ws-name { font-size: 16px; font-weight: 700; color: #f8fafc; }
+    .ws-status-pill {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+      padding: 3px 10px; border-radius: 999px; background: rgba(148,163,184,0.12); color: #94a3b8;
+    }
+    .ws-status-pill.running { background: rgba(16,185,129,0.12); color: #34d399; }
+    .ws-status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .ws-top-right { display: flex; align-items: center; gap: 10px; }
+    .ws-btn {
+      padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      border: 1px solid rgba(148,163,184,0.22); background: rgba(255,255,255,0.05); color: #f1f5f9;
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    }
+    .ws-btn:hover { background: rgba(255,255,255,0.1); }
+    .ws-btn-white { background: #f8fafc; color: #090a0f; border: none; }
+    .ws-btn-white:hover { background: #e2e8f0; }
+    .ws-close { color: #94a3b8; font-size: 18px; padding: 4px 8px; text-decoration: none; }
+    .ws-close:hover { color: #fff; }
+
+    /* Split Body */
+    .ws-body { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+
+    /* Left Terminal Pane (Linux Desktop only) */
+    .ws-term-pane {
+      width: 42%; min-width: 280px; background: #050608; border-right: 1px solid rgba(148,163,184,0.14);
+      display: flex; flex-direction: column; transition: width .2s ease;
+    }
+    .ws-term-pane.collapsed { width: 0 !important; min-width: 0; overflow: hidden; border-right: none; }
+    .ws-term-head {
+      height: 40px; padding: 0 12px; border-bottom: 1px solid rgba(148,163,184,0.12);
+      display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: #94a3b8; letter-spacing: 0.5px;
+    }
+    .ws-term-body { flex: 1; padding: 8px; overflow: hidden; background: #050608; }
+
+    /* Right Workspace Pane */
+    .ws-main-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #0b0d13; }
+    .ws-tabs {
+      height: 44px; padding: 0 18px; border-bottom: 1px solid rgba(148,163,184,0.12);
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .ws-tab {
+      padding: 6px 13px; border-radius: 7px; font-size: 13px; font-weight: 500; color: #94a3b8;
+      cursor: pointer; border: none; background: transparent; transition: all .15s;
+    }
+    .ws-tab:hover { color: #e2e8f0; }
+    .ws-tab.active { background: #f8fafc; color: #090a0f; font-weight: 600; }
+
+    /* Snapshot Saved Banner */
+    .ws-snap-banner {
+      display: none; align-items: center; justify-content: space-between; padding: 8px 18px;
+      background: rgba(16,185,129,0.1); border-bottom: 1px solid rgba(16,185,129,0.25); font-size: 12.5px; color: #34d399;
+    }
+    .ws-tab-content { flex: 1; overflow: auto; padding: 16px 18px; display: none; }
+    .ws-tab-content.active { display: flex; flex-direction: column; }
+
+    /* Computer (noVNC) Tab */
+    .ws-vnc-frame {
+      flex: 1; display: flex; flex-direction: column; background: #050608;
+      border: 1px solid rgba(148,163,184,0.16); border-radius: 10px; overflow: hidden; min-height: 420px;
+    }
+    .ws-vnc-bar {
+      height: 38px; padding: 0 12px; background: #11131b; border-bottom: 1px solid rgba(148,163,184,0.12);
+      display: flex; align-items: center; justify-content: space-between; font-size: 12px;
+    }
+    .ws-drive-pill { padding: 3px 10px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #34d399; font-weight: 600; }
+    #vncScreen { flex: 1; width: 100%; height: 100%; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+
+    /* Cards & Tables for Details, Metrics, Ports, Filesystem, Settings */
+    .ws-card { background: #11131b; border: 1px solid rgba(148,163,184,0.14); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+    .ws-kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+    .ws-kv-lbl { font-size: 11px; color: #64748b; text-transform: uppercase; margin-bottom: 3px; }
+    .ws-kv-val { font-size: 13.5px; color: #f1f5f9; font-weight: 600; word-break: break-all; }
+    .ws-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .ws-table th, .ws-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(148,163,184,0.1); }
+    .ws-table th { color: #94a3b8; font-size: 11.5px; text-transform: uppercase; }
+    .ws-input { padding: 7px 10px; border-radius: 6px; border: 1px solid rgba(148,163,184,0.2); background: #050608; color: #f1f5f9; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+<div class="ws-shell">
+  <!-- Top Bar -->
+  <div class="ws-topbar">
+    <div class="ws-top-left">
+      <button id="expandTermBtn" class="ws-btn" style="display:none;" onclick="toggleTerminal(false)">&gt;_ Terminal</button>
+      <span class="ws-name" id="wsName">Workspace #<%= vmId %></span>
+      <span class="ws-status-pill" id="wsStatusPill"><span class="ws-status-dot"></span><span id="wsStatusText">loading</span></span>
+    </div>
+    <div class="ws-top-right">
+      <button class="ws-btn" id="powerToggleBtn" onclick="togglePower()">Start</button>
+      <button class="ws-btn ws-btn-white" onclick="saveSnapshot()">Save snapshot</button>
+      <a href="/admin/desktops" class="ws-close" title="Close Workspace">✕</a>
+    </div>
+  </div>
+
+  <div class="ws-body">
+    <!-- Left Terminal Pane (only shown for Linux Desktop) -->
+    <div class="ws-term-pane" id="termPane" style="display:none;">
+      <div class="ws-term-head">
+        <span>&gt;_ TERMINAL</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="ws-btn" style="padding:2px 8px;font-size:11px;" onclick="connectTerminal()" title="Reconnect Terminal">↻</button>
+          <button class="ws-btn" style="padding:2px 8px;font-size:11px;" onclick="toggleTerminal(true)" title="Collapse Terminal">«</button>
+        </div>
+      </div>
+      <div class="ws-term-body" id="xtermContainer"></div>
+    </div>
+
+    <!-- Right Tabbed Pane -->
+    <div class="ws-main-pane">
+      <div class="ws-tabs">
+        <button class="ws-tab active" data-tab="computer" onclick="switchTab('computer')">Computer</button>
+        <button class="ws-tab" data-tab="details" onclick="switchTab('details')">Details</button>
+        <button class="ws-tab" data-tab="metrics" onclick="switchTab('metrics')">Metrics</button>
+        <button class="ws-tab" data-tab="ports" onclick="switchTab('ports')">Ports</button>
+        <button class="ws-tab" data-tab="filesystem" onclick="switchTab('filesystem')">Filesystem</button>
+        <button class="ws-tab" data-tab="settings" onclick="switchTab('settings')">Settings</button>
+      </div>
+
+      <div class="ws-snap-banner" id="snapBanner">
+        <span id="snapBannerText">✓ Snapshot saved.</span>
+        <button class="ws-btn" style="padding:3px 10px;font-size:12px;" onclick="cloneFromSnapshot()">+ New machine from it</button>
+      </div>
+
+      <!-- 1. Computer (noVNC) -->
+      <div class="ws-tab-content active" id="tab-computer">
+        <div class="ws-vnc-frame">
+          <div class="ws-vnc-bar">
+            <span class="ws-drive-pill" id="vncStatePill">● Connecting display...</span>
+            <div style="display:flex;gap:8px;">
+              <button class="ws-btn" style="padding:3px 9px;font-size:11.5px;" onclick="connectVnc()">Reconnect</button>
+              <button class="ws-btn" style="padding:3px 9px;font-size:11.5px;" onclick="sendCtrlAltDel()">Ctrl+Alt+Del</button>
+              <button class="ws-btn" style="padding:3px 9px;font-size:11.5px;" onclick="fullscreenVnc()">⛶ Fullscreen</button>
+            </div>
+          </div>
+          <div id="vncScreen">
+            <span style="color:#64748b;font-size:13px;">Waiting for workspace display...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Details -->
+      <div class="ws-tab-content" id="tab-details">
+        <div class="ws-card">
+          <h3 style="margin:0 0 12px;font-size:14px;">Workspace Details</h3>
+          <div class="ws-kv-grid" id="detailsGrid">Loading...</div>
+        </div>
+        <div class="ws-card">
+          <h3 style="margin:0 0 12px;font-size:14px;">Credentials &amp; Remote Access</h3>
+          <div class="ws-kv-grid" id="accessGrid">Loading...</div>
+        </div>
+      </div>
+
+      <!-- 3. Metrics -->
+      <div class="ws-tab-content" id="tab-metrics">
+        <div class="ws-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:14px;">Live Resource Metrics</h3>
+            <button class="ws-btn" onclick="loadMetrics()">Refresh</button>
+          </div>
+          <div class="ws-kv-grid" id="metricsGrid">Loading metrics...</div>
+        </div>
+      </div>
+
+      <!-- 4. Ports -->
+      <div class="ws-tab-content" id="tab-ports">
+        <div class="ws-card">
+          <h3 style="margin:0 0 12px;font-size:14px;">Forwarded Ports</h3>
+          <table class="ws-table">
+            <thead><tr><th>Service</th><th>Protocol</th><th>Host Port</th><th>Guest Port</th><th>Action</th></tr></thead>
+            <tbody id="portsTableBody"></tbody>
+          </table>
+          <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+            <input class="ws-input" id="pfLabel" placeholder="Label (e.g. Web)">
+            <select class="ws-input" id="pfProto"><option value="tcp">TCP</option><option value="udp">UDP</option></select>
+            <input class="ws-input" id="pfHost" type="number" placeholder="Host Port" style="width:110px;">
+            <input class="ws-input" id="pfGuest" type="number" placeholder="Guest Port" style="width:110px;">
+            <button class="ws-btn ws-btn-white" onclick="addPortForward()">Add Port</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Filesystem -->
+      <div class="ws-tab-content" id="tab-filesystem">
+        <div class="ws-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <strong style="font-size:14px;">Filesystem:</strong>
+              <input class="ws-input" id="fsPath" value="/" style="width:240px;">
+              <button class="ws-btn" onclick="loadFiles()">Go</button>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="ws-btn" onclick="createFolder()">+ Folder</button>
+              <label class="ws-btn" style="cursor:pointer;">Upload <input type="file" style="display:none;" onchange="uploadFile(this)"></label>
+            </div>
+          </div>
+          <div id="fsError" style="color:#f59e0b;font-size:12.5px;margin-bottom:10px;display:none;"></div>
+          <table class="ws-table">
+            <thead><tr><th>Name</th><th>Type</th><th>Size</th><th>Action</th></tr></thead>
+            <tbody id="fsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 6. Settings -->
+      <div class="ws-tab-content" id="tab-settings">
+        <div class="ws-card">
+          <h3 style="margin:0 0 12px;font-size:14px;">Power &amp; Configuration</h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="ws-btn" onclick="vmPower('start')">Start</button>
+            <button class="ws-btn" onclick="vmPower('restart')">Restart</button>
+            <button class="ws-btn" onclick="vmPower('stop')">Stop</button>
+            <a href="/admin/vm/<%= vmId %>/edit" class="ws-btn">Edit Hardware</a>
+            <button class="ws-btn" style="color:#f87171;border-color:rgba(248,113,113,0.35);" onclick="deleteWs()">Delete Workspace</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"></script>
+<script type="module">
+import RFB from '/vendor/novnc/core/rfb.js';
+window.__NovncRFB = RFB;
+</script>
+<script>
+const vmId = '<%= vmId %>';
+let vmData = null;
+let vncRFB = null;
+let term = null;
+let sshWs = null;
+let termInitialized = false;
+
+function escHtml(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+function switchTab(name) {
+  document.querySelectorAll('.ws-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.ws-tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + name));
+  if (name === 'metrics') loadMetrics();
+  if (name === 'filesystem') loadFiles();
+  if (name === 'ports') renderPorts();
+}
+
+function toggleTerminal(collapse) {
+  const pane = document.getElementById('termPane');
+  const expandBtn = document.getElementById('expandTermBtn');
+  pane.classList.toggle('collapsed', collapse);
+  expandBtn.style.display = collapse ? 'inline-flex' : 'none';
+}
+
+async function loadWorkspace() {
+  const res = await fetch(`/api/vms/${vmId}`);
+  if (!res.ok) return;
+  vmData = await res.json();
+  document.getElementById('wsName').textContent = vmData.vm_name || `Workspace #${vmId}`;
+
+  const running = String(vmData.status || '').toLowerCase() === 'running';
+  const pill = document.getElementById('wsStatusPill');
+  pill.classList.toggle('running', running);
+  document.getElementById('wsStatusText').textContent = running ? 'Running' : (vmData.status || 'Stopped');
+  document.getElementById('powerToggleBtn').textContent = running ? 'Stop' : 'Start';
+
+  // Show left Terminal pane ONLY for Linux Desktop
+  const dOs = String(vmData.desktop_os || '').toLowerCase();
+  const showTerm = (dOs !== 'windows' && dOs !== 'macos');
+  const termPane = document.getElementById('termPane');
+  if (showTerm) {
+    termPane.style.display = 'flex';
+    if (!termInitialized && running) {
+      termInitialized = true;
+      connectTerminal();
+    }
+  } else {
+    termPane.style.display = 'none';
+  }
+
+  renderDetails();
+  renderPorts();
+  if (running && !vncRFB) setTimeout(connectVnc, 400);
+}
+
+function renderDetails() {
+  if (!vmData) return;
+  const host = window.location.hostname;
+  document.getElementById('detailsGrid').innerHTML = `
+    <div><div class="ws-kv-lbl">OS Type</div><div class="ws-kv-val">${vmData.os_type || vmData.desktop_os || 'Desktop'}</div></div>
+    <div><div class="ws-kv-lbl">Desktop Mode</div><div class="ws-kv-val">${(vmData.desktop_os || 'linux').toUpperCase()}</div></div>
+    <div><div class="ws-kv-lbl">CPU / RAM</div><div class="ws-kv-val">${vmData.cpus} vCPU · ${vmData.memory} MB</div></div>
+    <div><div class="ws-kv-lbl">Disk / Firmware</div><div class="ws-kv-val">${vmData.disk_size || '30G'} · ${(vmData.firmware || 'bios').toUpperCase()}</div></div>
+  `;
+  const rdpLine = vmData.rdp_port ? `${host}:${vmData.rdp_port}` : 'N/A';
+  const sshPort = vmData.ssh_port || vmData.ssh_port_static || 22;
+  document.getElementById('accessGrid').innerHTML = `
+    <div><div class="ws-kv-lbl">Username</div><div class="ws-kv-val">${vmData.username || 'ubuntu'}</div></div>
+    <div><div class="ws-kv-lbl">Password</div><div class="ws-kv-val">${vmData.password || '(hidden)'}</div></div>
+    <div><div class="ws-kv-lbl">RDP Endpoint</div><div class="ws-kv-val">${rdpLine}</div></div>
+    <div><div class="ws-kv-lbl">SSH Endpoint</div><div class="ws-kv-val">${host}:${sshPort}</div></div>
+  `;
+}
+
+function connectVnc() {
+  const RFBClass = window.__NovncRFB;
+  if (!RFBClass) { setTimeout(connectVnc, 300); return; }
+  const screen = document.getElementById('vncScreen');
+  screen.innerHTML = '';
+  if (vncRFB) { try { vncRFB.disconnect(); } catch(e) {} }
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const url = `${proto}://${location.host}/vnc-console/${vmId}`;
+  const pill = document.getElementById('vncStatePill');
+  pill.textContent = '● Connecting...';
+  try {
+    vncRFB = new RFBClass(screen, url);
+    vncRFB.scaleViewport = true;
+    vncRFB.resizeSession = true;
+    vncRFB.addEventListener('connect', () => { pill.textContent = '● You\'re driving'; });
+    vncRFB.addEventListener('disconnect', () => { pill.textContent = '● Disconnected'; vncRFB = null; });
+  } catch (e) {
+    pill.textContent = '● Display unavailable';
+  }
+}
+
+function sendCtrlAltDel() { if (vncRFB) vncRFB.sendCtrlAltDel(); }
+function fullscreenVnc() {
+  const el = document.getElementById('vncScreen');
+  if (el.requestFullscreen) el.requestFullscreen();
+}
+
+let fitAddon = null;
+function connectTerminal() {
+  if (typeof Terminal === 'undefined') { setTimeout(connectTerminal, 300); return; }
+  const box = document.getElementById('xtermContainer');
+  if (!term) {
+    term = new Terminal({ cursorBlink: true, fontSize: 13, theme: { background: '#050608', foreground: '#e2e8f0' } });
+    if (typeof FitAddon !== 'undefined' && FitAddon.FitAddon) {
+      fitAddon = new FitAddon.FitAddon();
+      term.loadAddon(fitAddon);
+    }
+    term.open(box);
+    if (fitAddon) { try { fitAddon.fit(); } catch(e) {} }
+    window.addEventListener('resize', () => { if (fitAddon) { try { fitAddon.fit(); } catch(e) {} } });
+    term.onData(data => {
+      if (sshWs && sshWs.readyState === WebSocket.OPEN) {
+        sshWs.send(JSON.stringify({ type: 'input', data }));
+      }
+    });
+  }
+  if (sshWs) { try { sshWs.close(); } catch(e) {} }
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  sshWs = new WebSocket(proto + '//' + location.host + '/ssh-terminal');
+  sshWs.binaryType = 'arraybuffer';
+  sshWs.onopen = () => {
+    if (!vmData) return;
+    sshWs.send(JSON.stringify({
+      type: 'connect',
+      vmId: vmId,
+      host: '127.0.0.1',
+      port: vmData.ssh_port || vmData.ssh_port_static || 22,
+      username: vmData.username || 'ubuntu',
+      password: vmData.password || ''
+    }));
+  };
+  sshWs.onmessage = (ev) => {
+    if (ev.data instanceof ArrayBuffer) {
+      term.write(new TextDecoder().decode(ev.data));
+      return;
+    }
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'connected') {
+        term.write('\r\n\x1b[32m✓ Connected to workspace terminal\x1b[0m\r\n');
+        if (fitAddon) { try { fitAddon.fit(); } catch(e) {} }
+      } else if (msg.type === 'error') {
+        term.write(`\r\n\x1b[31m✗ ${msg.message || 'SSH error'}\x1b[0m\r\n`);
+      } else if (msg.type === 'closed') {
+        term.write('\r\n\x1b[33m● Terminal session closed\x1b[0m\r\n');
+      } else if (msg.data) {
+        term.write(msg.data);
+      }
+    } catch (e) {
+      if (typeof ev.data === 'string') term.write(ev.data);
+    }
+  };
+}
+
+async function loadMetrics() {
+  const grid = document.getElementById('metricsGrid');
+  try {
+    const res = await fetch(`/api/vms/${vmId}/stats`);
+    const s = await res.json();
+    grid.innerHTML = `
+      <div><div class="ws-kv-lbl">CPU Usage</div><div class="ws-kv-val">${s.cpu_usage ?? 0}%</div></div>
+      <div><div class="ws-kv-lbl">Memory Usage</div><div class="ws-kv-val">${s.memory_usage ?? 0}% (${vmData ? vmData.memory : (s.memory || '?')} MB allocated)</div></div>
+      <div><div class="ws-kv-lbl">Disk Used / Size</div><div class="ws-kv-val">${s.disk_usage || 'N/A'} / ${vmData ? (vmData.disk_size || '30G') : '—'}</div></div>
+      <div><div class="ws-kv-lbl">Status / Uptime</div><div class="ws-kv-val">${s.status || '—'} (${s.uptime || 0}s)</div></div>
+    `;
+  } catch (e) {
+    grid.innerHTML = '<div style="color:#94a3b8;">Metrics unavailable while workspace is stopped.</div>';
+  }
+}
+
+function renderPorts() {
+  if (!vmData) return;
+  const tbody = document.getElementById('portsTableBody');
+  const rows = [];
+  const sshPort = vmData.ssh_port || vmData.ssh_port_static;
+  if (sshPort) rows.push(`<tr><td>SSH</td><td>TCP</td><td>${sshPort}</td><td>22</td><td>Built-in</td></tr>`);
+  if (vmData.rdp_port) rows.push(`<tr><td>RDP</td><td>TCP</td><td>${vmData.rdp_port}</td><td>3389</td><td>Built-in</td></tr>`);
+  (vmData.port_forwards || []).forEach((pf, idx) => {
+    rows.push(`<tr><td>${pf.label || 'Custom'}</td><td>${pf.protocol}</td><td>${pf.host_port}</td><td>${pf.guest_port}</td><td><button class="ws-btn" style="padding:2px 8px;color:#f87171;" onclick="removePort(${idx})">Remove</button></td></tr>`);
+  });
+  tbody.innerHTML = rows.join('') || '<tr><td colspan="5" style="color:#64748b;">No forwarded ports</td></tr>';
+}
+
+async function addPortForward() {
+  if (!vmData) return;
+  const host_port = parseInt(document.getElementById('pfHost').value, 10);
+  const guest_port = parseInt(document.getElementById('pfGuest').value, 10);
+  if (!host_port || !guest_port) return alert('Enter both host and guest ports.');
+  const list = [...(vmData.port_forwards || []), {
+    label: document.getElementById('pfLabel').value.trim() || 'Custom',
+    protocol: document.getElementById('pfProto').value,
+    host_port, guest_port
+  }];
+  const res = await fetch(`/api/vms/${vmId}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ port_forwards: list })
+  });
+  if (res.ok) loadWorkspace();
+  else alert('Failed to update port forwards (VM may need to be stopped).');
+}
+
+async function removePort(idx) {
+  const list = (vmData.port_forwards || []).filter((_, i) => i !== idx);
+  const res = await fetch(`/api/vms/${vmId}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ port_forwards: list })
+  });
+  if (res.ok) loadWorkspace();
+}
+
+async function loadFiles() {
+  const p = document.getElementById('fsPath').value || '/';
+  const tbody = document.getElementById('fsTableBody');
+  const errEl = document.getElementById('fsError');
+  errEl.style.display = 'none';
+  try {
+    const res = await fetch(`/api/vms/${vmId}/files?path=${encodeURIComponent(p)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Filesystem requires running VM with SSH/SFTP enabled');
+    const items = data.files || data.entries || [];
+    tbody.innerHTML = items.map(f => {
+      const isDir = (f.type === 'directory' || f.isDirectory === true);
+      const fullPath = f.path || (p.replace(/\/$/, '') + '/' + f.name);
+      return `
+      <tr>
+        <td>${isDir ? `<a href="#" style="color:#22d3ee;" onclick="openDir('${escHtml(fullPath)}');return false;">📁 ${escHtml(f.name)}</a>` : '📄 ' + escHtml(f.name)}</td>
+        <td>${isDir ? 'Folder' : 'File'}</td>
+        <td>${isDir ? '—' : (f.size ?? 0) + ' B'}</td>
+        <td>${isDir ? '' : `<a class="ws-btn" style="padding:2px 8px;" href="/api/vms/${vmId}/files/download?path=${encodeURIComponent(fullPath)}">Download</a>`}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="4" style="color:#64748b;">Empty directory</td></tr>';
+  } catch (e) {
+    errEl.textContent = e.message;
+    errEl.style.display = 'block';
+    tbody.innerHTML = '';
+  }
+}
+function openDir(path) { document.getElementById('fsPath').value = path; loadFiles(); }
+async function createFolder() {
+  const name = prompt('Folder name:');
+  if (!name) return;
+  const p = document.getElementById('fsPath').value || '/';
+  await fetch(`/api/vms/${vmId}/files/create-folder`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: p, name })
+  });
+  loadFiles();
+}
+async function uploadFile(input) {
+  if (!input.files.length) return;
+  const fd = new FormData();
+  fd.append('file', input.files[0]);
+  fd.append('path', document.getElementById('fsPath').value || '/');
+  await fetch(`/api/vms/${vmId}/files/upload`, { method: 'POST', body: fd });
+  loadFiles();
+}
+
+async function saveSnapshot() {
+  const snapName = `${vmData ? vmData.vm_name : 'ws'}-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'')}`;
+  const res = await fetch(`/api/vms/${vmId}/snapshots`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: snapName, description: 'Saved from Desktop Workspace' })
+  });
+  if (res.ok) {
+    document.getElementById('snapBannerText').textContent = `✓ Snapshot ${snapName} saved.`;
+    document.getElementById('snapBanner').style.display = 'flex';
+  } else {
+    alert('Could not save snapshot (ensure workspace disk exists).');
+  }
+}
+
+async function cloneFromSnapshot() {
+  const name = prompt('New workspace name (workspace must be stopped to clone):', (vmData ? vmData.vm_name : 'ws') + '-copy');
+  if (!name) return;
+  const res = await fetch(`/api/vms/${vmId}/clone`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name })
+  });
+  const data = await res.json();
+  if (res.ok && (data.vm_id || (data.vm && data.vm.vm_id))) {
+    const targetId = data.vm_id || data.vm.vm_id;
+    window.location.href = (window.location.pathname.startsWith('/admin') ? '/admin/desktops/' : '/desktops/') + targetId;
+  } else if (res.ok && data.task_id) {
+    document.getElementById('snapBannerText').textContent = `✓ Clone queued (Task #${data.task_id}). ${data.message || ''}`;
+  } else {
+    alert(data.error || data.message || 'Clone failed');
+  }
+}
+
+async function vmPower(action) {
+  await fetch(`/api/vms/${vmId}/${action}`, { method: 'POST' });
+  setTimeout(loadWorkspace, 800);
+}
+function togglePower() {
+  const running = vmData && String(vmData.status || '').toLowerCase() === 'running';
+  vmPower(running ? 'stop' : 'start');
+}
+async function deleteWs() {
+  if (!confirm('Delete this Desktop Workspace permanently?')) return;
+  await fetch(`/api/vms/${vmId}`, { method: 'DELETE' });
+  window.location.href = '/admin/desktops';
+}
+
+loadWorkspace();
+setInterval(loadWorkspace, 10000);
+</script>
+</body>
+</html>

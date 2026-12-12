@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0a0f">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/vnm-motion.css">
+  <link rel="stylesheet" href="/css/vnm-nova.css">
+  <style>
+    .wizard-card { background: var(--glass-bg); backdrop-filter: var(--glass-blur); border:1px solid var(--border-card); border-radius:var(--radius-lg); box-shadow:var(--shadow-card); padding:20px; margin-bottom:16px; }
+    .tpl-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
+    .tpl-option { position:relative; border:1px solid var(--border-card); border-radius:var(--radius-md); padding:12px 14px; cursor:pointer; transition:all 0.15s ease; background:rgba(255,255,255,0.02); }
+    .tpl-option:hover { border-color: var(--border-color); }
+    .tpl-option.selected { border-color:#22D3EE; background:rgba(6,182,212,0.07); box-shadow:0 0 0 1px rgba(6,182,212,0.3); }
+    .tpl-option input { position:absolute; opacity:0; }
+    .tpl-name { font-size:13px; font-weight:600; color:var(--text-primary); }
+    .tpl-sub { font-size:11px; color:var(--text-muted); margin-top:3px; }
+    .cap-warn { padding:14px 16px; border-radius:var(--radius-md); border:1px solid rgba(245,158,11,0.3); background:rgba(245,158,11,0.08); color:#F59E0B; font-size:13px; margin-bottom:16px; }
+    .cap-warn code { color:#FBBF24; }
+    .cap-ok { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#10B981; }
+    .res-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; }
+    .preview-box { background:rgba(6,182,212,0.05); border:1px solid rgba(6,182,212,0.2); border-radius:var(--radius-md); padding:14px; font-size:12.5px; }
+    .preview-row { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--border-subtle); }
+    .preview-row:last-child { border-bottom:none; }
+    .preview-row .k { color:var(--text-muted); }
+    .preview-row .v { color:var(--text-primary); font-weight:600; font-family:'SF Mono',monospace; font-size:11.5px; }
+  </style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></symbol>
+  </defs>
+</svg>
+
+<div class="admin-wrapper">
+  <%- include('../partials/admin/sidebar') %>
+
+  <div class="admin-main">
+    <%- include('../partials/admin/header') %>
+
+    <div class="page-content">
+      <div class="page-header">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div style="width:38px; height:38px; border-radius:11px; background:linear-gradient(135deg,rgba(6,182,212,0.18),rgba(139,92,246,0.18)); border:1px solid var(--border-color); display:flex; align-items:center; justify-content:center; color:#22D3EE;"><svg width="19" height="19"><use href="#i-box"/></svg></div>
+          <div>
+            <h1 class="page-title">Create LXC Container</h1>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">A real system container on the node's LXC runtime — boots in seconds with a static private IPv4</p>
+          </div>
+        </div>
+        <div class="page-actions">
+          <a href="/admin/lxc" class="btn btn-ghost btn-sm">← Back to Containers</a>
+        </div>
+      </div>
+
+      <div id="capBox" class="cap-warn" style="display:none;"></div>
+
+      <!-- Node + template -->
+      <div class="wizard-card">
+        <div class="card-title" style="margin-bottom:14px;">Target node &amp; OS template</div>
+        <div class="form-group">
+          <label class="form-label">Node</label>
+          <select class="form-control" id="fNode" onchange="checkCaps()">
+            <% nodes.forEach((n) => { %>
+              <option value="<%= n.id %>"><%= n.name %> (<%= n.mode %><%= n.online ? ', online' : ', offline' %>)</option>
+            <% }) %>
+          </select>
+          <div class="form-hint">The node needs the LXC runtime (<code>apt install lxc lxc-templates</code>) and its agent running as root for NAT port-forwards.</div>
+        </div>
+        <div class="form-group" style="margin-top:14px;">
+          <label class="form-label">OS template <span id="capStatus"></span></label>
+          <div class="tpl-grid" id="tplGrid">
+            <% templates.forEach((t, i) => { %>
+              <label class="tpl-option <%= i === 0 ? 'selected' : '' %>">
+                <input type="radio" name="template" value="<%= t.key %>" <%= i === 0 ? 'checked' : '' %> onchange="pickTpl(this)">
+                <div class="tpl-name"><%= t.label %></div>
+                <div class="tpl-sub"><%= t.distro %>:<%= t.release %> · amd64</div>
+              </label>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Identity -->
+      <div class="wizard-card">
+        <div class="card-title" style="margin-bottom:14px;">Identity &amp; resources</div>
+        <div class="res-grid">
+          <div class="form-group">
+            <label class="form-label">Container name</label>
+            <input type="text" class="form-control" id="fName" placeholder="web-01" maxlength="39">
+            <div class="form-hint">Letters, numbers, - and _ (starts alphanumeric)</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hostname (optional)</label>
+            <input type="text" class="form-control" id="fHostname" placeholder="web-01">
+          </div>
+          <div class="form-group">
+            <label class="form-label">vCPU cores</label>
+            <input type="number" class="form-control" id="fCpu" value="1" min="1" max="32">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Memory (MB)</label>
+            <input type="number" class="form-control" id="fRam" value="512" min="64" max="65536" step="64">
+          </div>
+        </div>
+      </div>
+
+      <!-- Access -->
+      <div class="wizard-card">
+        <div class="card-title" style="margin-bottom:14px;">Access</div>
+        <div class="res-grid">
+          <div class="form-group">
+            <label class="form-label">Root password (optional)</label>
+            <input type="text" class="form-control" id="fPassword" placeholder="set at first start if empty">
+            <div class="form-hint">Applied while the container is still stopped (chroot chpasswd).</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">SSH public key (optional)</label>
+            <input type="text" class="form-control" id="fSshKey" placeholder="ssh-ed25519 AAAA…">
+            <div class="form-hint">Injected into /root/.ssh/authorized_keys after first start.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Review -->
+      <div class="wizard-card">
+        <div class="card-title" style="margin-bottom:14px;">Review</div>
+        <div class="preview-box" id="preview"></div>
+        <div style="display:flex; justify-content:flex-end; margin-top:16px; gap:10px;">
+          <a href="/admin/lxc" class="btn btn-ghost">Cancel</a>
+          <button class="btn btn-primary" id="createBtn" onclick="createContainer()">
+            <svg width="14" height="14"><use href="#i-check"/></svg>&nbsp; Deploy Container
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <%- include('../partials/admin/footer') %>
+  </div>
+</div>
+
+<script>
+function escHtml(s) { if (!s && s !== 0) return ''; return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function showToast(msg, type = 'info') {
+  let c = document.getElementById('toastContainer');
+  if (!c) { c = document.createElement('div'); c.id = 'toastContainer'; c.className = 'toast-container'; document.body.appendChild(c); }
+  const t = document.createElement('div'); t.className = `toast toast-${type}`;
+  t.innerHTML = `<span class="toast-message">${escHtml(msg)}</span><button class="toast-close" onclick="this.parentElement.remove()">×</button>`;
+  c.appendChild(t); setTimeout(() => t.remove(), 5000);
+}
+
+const TEMPLATES = <%- JSON.stringify(templates) %>;
+let selectedTpl = TEMPLATES[0];
+
+function pickTpl(input) {
+  document.querySelectorAll('.tpl-option').forEach(el => el.classList.remove('selected'));
+  input.closest('.tpl-option').classList.add('selected');
+  selectedTpl = TEMPLATES.find(t => t.key === input.value);
+  updatePreview();
+}
+
+function field(id) { return document.getElementById(id); }
+
+// Honest capability check BEFORE anything is submitted: the create
+// button stays disabled until the selected node reports an LXC runtime.
+async function checkCaps() {
+  const nodeId = field('fNode').value;
+  const box = field('capBox'), status = field('capStatus'), btn = field('createBtn');
+  btn.disabled = true;
+  status.innerHTML = '<span style="color:var(--text-muted)">checking node…</span>';
+  box.style.display = 'none';
+  try {
+    const r = await fetch(`/api/nodes/${nodeId}/capabilities`);
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'capability check failed');
+    const caps = await r.json();
+    if (!caps.lxcAvailable) {
+      box.style.display = 'block';
+      box.innerHTML = `<strong>This node cannot run LXC containers yet.</strong><br>
+        The LXC runtime was not found on the node. Install it there with <code>apt install lxc lxc-templates dnsmasq-base</code>
+        (creates the <code>lxcbr0</code> NAT bridge), then reload this page. Nothing is faked — the Deploy button stays disabled.`;
+      status.innerHTML = '<span style="color:#EF4444">✗ LXC unavailable</span>';
+      return;
+    }
+    status.innerHTML = `<span class="cap-ok">✓ LXC ${caps.lxcVersion || ''} · bridge ${escHtml(caps.bridge || 'none')}</span>`;
+    if (!caps.root) {
+      box.style.display = 'block';
+      box.innerHTML = `LXC is installed but the ${caps.root === false ? 'panel/agent is not running as root' : 'node could not be probed'} — creation may fail at the bridge/NAT step.`;
+    }
+    btn.disabled = false;
+  } catch (e) {
+    box.style.display = 'block';
+    box.innerHTML = `Could not read this node's capabilities: ${escHtml(e.message)}`;
+    status.innerHTML = `<span style="color:#EF4444">✗ ${escHtml(e.message)}</span>`;
+  }
+}
+
+function updatePreview() {
+  const name = field('fName').value || '—';
+  const nodeSel = field('fNode');
+  const nodeName = nodeSel.options[nodeSel.selectedIndex] ? nodeSel.options[nodeSel.selectedIndex].text : '—';
+  field('preview').innerHTML = `
+    <div class="preview-row"><span class="k">Name</span><span class="v">${escHtml(name)}</span></div>
+    <div class="preview-row"><span class="k">Template</span><span class="v">${escHtml(selectedTpl.label)}</span></div>
+    <div class="preview-row"><span class="k">Node</span><span class="v">${escHtml(nodeName)}</span></div>
+    <div class="preview-row"><span class="k">Resources</span><span class="v">${field('fCpu').value} vCPU · ${field('fRam').value} MB</span></div>
+    <div class="preview-row"><span class="k">Network</span><span class="v">static private IPv4 on node's NAT bridge + SSH host-port forward</span></div>`;
+}
+
+async function createContainer() {
+  const btn = field('createBtn');
+  const name = field('fName').value.trim();
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,38}$/.test(name)) { showToast('Container name: 1-39 chars, letters/numbers/-/_ , starting alphanumeric', 'error'); return; }
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" style="width:13px;height:13px;display:inline-block;vertical-align:-2px;"></span>&nbsp; Provisioning (template download can take a minute)…';
+  try {
+    const r = await fetch('/api/lxc', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name,
+        hostname: field('fHostname').value.trim() || name,
+        node_id: parseInt(field('fNode').value, 10),
+        template: selectedTpl.key,
+        cpu_cores: parseInt(field('fCpu').value, 10) || 1,
+        memory_mb: parseInt(field('fRam').value, 10) || 512,
+        root_password: field('fPassword').value || undefined,
+        ssh_public_key: field('fSshKey').value || undefined,
+      }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Creation failed');
+    showToast('Container deployed', 'success');
+    setTimeout(() => { window.location.href = `/admin/lxc/${j.container.id}`; }, 900);
+  } catch (e) {
+    showToast(e.message, 'error');
+    btn.disabled = false;
+    btn.innerHTML = '<svg width="14" height="14"><use href="#i-check"/></svg>&nbsp; Deploy Container';
+  }
+}
+
+window.addEventListener('load', () => { checkCaps(); updatePreview(); ['fName', 'fCpu', 'fRam'].forEach(id => field(id).addEventListener('input', updatePreview)); });
+</script>
+
+  <script src="/js/vnm-motion.js" defer></script>
+</body>
+</html>

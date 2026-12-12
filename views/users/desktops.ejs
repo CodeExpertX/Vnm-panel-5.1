@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0a0f">
+  <title><%= title || 'Desktop Workspaces - VNM Panel' %></title>
+  <link rel="icon" href="<%= siteLogo %>" type="image/png">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/vnm-motion.css">
+  <link rel="stylesheet" href="/css/vnm-nova.css">
+  <link rel="stylesheet" href="/css/vnm-platform.css">
+  <style>
+    .dw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; margin-top: 18px; }
+    .dw-card { background: var(--bg-card, #11131b); border: 1px solid rgba(148,163,184,0.14); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; transition: border-color .18s, transform .18s; }
+    .dw-card:hover { border-color: rgba(34,211,238,0.4); transform: translateY(-2px); }
+    .dw-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .dw-title-wrap { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .dw-os-icon { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.04); display: flex; align-items: center; justify-content: center; padding: 6px; flex-shrink: 0; }
+    .dw-os-icon img { width: 100%; height: 100%; object-fit: contain; }
+    .dw-name { font-size: 16px; font-weight: 700; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dw-sub { font-size: 12px; color: #94a3b8; }
+    .dw-status { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; text-transform: capitalize; }
+    .dw-status.running { background: rgba(16,185,129,0.14); color: #34d399; border: 1px solid rgba(16,185,129,0.28); }
+    .dw-status.stopped { background: rgba(148,163,184,0.12); color: #94a3b8; border: 1px solid rgba(148,163,184,0.2); }
+    .dw-specs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: rgba(0,0,0,0.22); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: #cbd5e1; }
+    .dw-spec-lbl { font-size: 10px; text-transform: uppercase; color: #64748b; letter-spacing: 0.4px; }
+    .dw-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .dw-btn { flex: 1; min-width: 90px; text-align: center; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; border: 1px solid rgba(148,163,184,0.18); background: rgba(255,255,255,0.04); color: #e2e8f0; text-decoration: none; transition: all .15s; }
+    .dw-btn:hover { background: rgba(255,255,255,0.09); }
+    .dw-btn-primary { background: linear-gradient(120deg, #22d3ee, #818cf8); color: #041018; border: none; font-weight: 700; }
+    .dw-btn-primary:hover { filter: brightness(1.08); }
+    .dw-empty { text-align: center; padding: 60px 20px; background: rgba(255,255,255,0.02); border: 1px dashed rgba(148,163,184,0.2); border-radius: 14px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+<div class="admin-wrapper">
+  <%- include('../partials/users/sidebar') %>
+  <div class="admin-main">
+    <%- include('../partials/admin/header') %>
+    <div class="admin-content">
+      <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h1 class="page-title">Desktop Workspaces</h1>
+          <p style="color:#94a3b8;font-size:13px;margin:4px 0 0;">Unified Linux Desktop, Windows, and macOS workspaces with built-in Computer view, Metrics, Ports &amp; Filesystem.</p>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="dw-btn" style="flex:none;" onclick="loadDesktops()">Refresh</button>
+          <% if (user && user.role === "admin") { %><a href="/desktops/create" class="dw-btn dw-btn-primary" style="flex:none;">+ Desktop Workspace Create</a><% } %>
+        </div>
+      </div>
+
+      <div id="desktopsContainer" class="dw-grid"></div>
+      <div id="desktopsEmpty" class="dw-empty" style="display:none;">
+        <h3 style="color:#f1f5f9;margin:0 0 8px;">No Desktop Workspaces yet</h3>
+        <p style="color:#94a3b8;font-size:13px;margin:0 0 16px;">Create your first Linux Desktop, Windows, or macOS workspace.</p>
+        <% if (user && user.role === "admin") { %><a href="/desktops/create" class="dw-btn dw-btn-primary" style="display:inline-block;">+ Desktop Workspace Create</a><% } %>
+      </div>
+    </div>
+    <%- include('../partials/admin/footer') %>
+  </div>
+</div>
+
+<script>
+function escHtml(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+async function loadDesktops() {
+  const container = document.getElementById('desktopsContainer');
+  const empty = document.getElementById('desktopsEmpty');
+  try {
+    const res = await fetch('/api/desktops');
+    const list = await res.json();
+    if (!Array.isArray(list) || list.length === 0) {
+      container.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+    container.innerHTML = list.map(vm => {
+      const running = String(vm.status || '').toLowerCase() === 'running';
+      const osTag = (vm.desktop_os || 'linux').toUpperCase();
+      const icon = vm.template_icon || '/images/os/generic.svg';
+      return `
+        <div class="dw-card">
+          <div class="dw-card-head">
+            <div class="dw-title-wrap">
+              <div class="dw-os-icon"><img src="${icon}" alt="${osTag}"></div>
+              <div style="min-width:0;">
+                <div class="dw-name">${escHtml(vm.vm_name)}</div>
+                <div class="dw-sub">${osTag} · ${escHtml(vm.os_type || 'Desktop')}</div>
+              </div>
+            </div>
+            <span class="dw-status ${running ? 'running' : 'stopped'}">
+              <span style="width:7px;height:7px;border-radius:50%;background:currentColor;"></span>
+              ${vm.status || 'stopped'}
+            </span>
+          </div>
+          <div class="dw-specs">
+            <div><div class="dw-spec-lbl">CPU</div><div>${vm.cpus} vCPU</div></div>
+            <div><div class="dw-spec-lbl">RAM</div><div>${vm.memory} MB</div></div>
+            <div><div class="dw-spec-lbl">Disk</div><div>${vm.disk_size || '30G'}</div></div>
+          </div>
+          <div class="dw-actions">
+            <a href="/desktops/${vm.vm_id}" class="dw-btn dw-btn-primary">Open Workspace</a>
+            <button class="dw-btn" onclick="powerAction(${vm.vm_id}, '${running ? 'stop' : 'start'}')">${running ? 'Stop' : 'Start'}</button>
+            <button class="dw-btn" style="color:#f87171;" onclick="deleteWorkspace(${vm.vm_id})">Delete</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {
+    container.innerHTML = '<div style="color:#f87171;">Failed to load workspaces: ' + e.message + '</div>';
+  }
+}
+
+async function powerAction(id, action) {
+  await fetch(`/api/vms/${id}/${action}`, { method: 'POST' });
+  setTimeout(loadDesktops, 700);
+}
+
+async function deleteWorkspace(id) {
+  if (!confirm('Delete this Desktop Workspace? This cannot be undone.')) return;
+  await fetch(`/api/vms/${id}`, { method: 'DELETE' });
+  loadDesktops();
+}
+
+loadDesktops();
+</script>
+</body>
+</html>

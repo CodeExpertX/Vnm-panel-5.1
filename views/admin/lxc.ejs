@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0a0f">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/vnm-motion.css">
+  <link rel="stylesheet" href="/css/vnm-nova.css">
+  <style>
+    .ct-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:16px; }
+    .ct-card {
+      position:relative; background: var(--glass-bg); backdrop-filter: var(--glass-blur);
+      border:1px solid var(--border-card); border-radius:var(--radius-lg);
+      box-shadow: var(--shadow-card); padding:18px; overflow:hidden;
+      transition: border-color var(--transition-normal), box-shadow var(--transition-normal), transform var(--transition-normal);
+    }
+    .ct-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background: linear-gradient(90deg,#06B6D4,#8B5CF6); opacity:0.55; }
+    .ct-card.running::before { background: linear-gradient(90deg, transparent, #10B981, transparent); opacity:0.8; }
+    .ct-card:hover { border-color: var(--border-color); transform: translateY(-2px); }
+    .ct-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:12px; }
+    .ct-name-row { display:flex; align-items:center; gap:10px; min-width:0; }
+    .ct-icon { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,rgba(6,182,212,0.16),rgba(139,92,246,0.16)); border:1px solid rgba(6,182,212,0.3); display:flex; align-items:center; justify-content:center; color:#22D3EE; flex-shrink:0; }
+    .ct-name { font-size:14.5px; font-weight:700; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ct-sub { font-size:11px; color:var(--text-muted); margin-top:2px; }
+    .ct-badge { font-size:9.5px; text-transform:uppercase; letter-spacing:0.6px; padding:3px 9px; border-radius:20px; font-weight:700; flex-shrink:0; }
+    .ct-badge.running { background:rgba(16,185,129,0.14); color:#10B981; border:1px solid rgba(16,185,129,0.3); }
+    .ct-badge.stopped { background:rgba(148,163,184,0.14); color:#94A3B8; border:1px solid rgba(148,163,184,0.3); }
+    .ct-badge.creating { background:rgba(99,102,241,0.14); color:#818CF8; border:1px solid rgba(99,102,241,0.3); }
+    .ct-badge.error { background:rgba(239,68,68,0.14); color:#EF4444; border:1px solid rgba(239,68,68,0.3); }
+    .ct-badge.frozen { background:rgba(6,182,212,0.14); color:#22D3EE; border:1px solid rgba(6,182,212,0.3); }
+    .ct-rows { display:flex; flex-direction:column; gap:1px; margin-bottom:12px; }
+    .ct-row { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid var(--border-subtle); font-size:12px; }
+    .ct-row:last-child { border-bottom:none; }
+    .ct-row .k { color:var(--text-muted); }
+    .ct-row .v { color:var(--text-secondary); font-family:'SF Mono',monospace; font-size:11.5px; }
+    .ct-row .v.ip { color:#22D3EE; font-weight:600; }
+    .ct-actions { display:flex; gap:6px; flex-wrap:wrap; }
+    .ct-error { margin-top:10px; padding:8px 10px; border-radius:8px; font-size:11.5px; color:#EF4444; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2); word-break:break-word; }
+    .ct-empty { grid-column:1/-1; }
+    .ct-page-icon { width:38px; height:38px; border-radius:11px; background:linear-gradient(135deg,rgba(6,182,212,0.18),rgba(139,92,246,0.18)); border:1px solid var(--border-color); display:flex; align-items:center; justify-content:center; color:#22D3EE; flex-shrink:0; }
+    .ct-lxc-tag { display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:700; letter-spacing:0.6px; color:#22D3EE; background:rgba(6,182,212,0.1); border:1px solid rgba(6,182,212,0.25); padding:3px 8px; border-radius:6px; }
+  </style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+  </defs>
+</svg>
+
+<div class="admin-wrapper">
+  <%- include('../partials/admin/sidebar') %>
+
+  <div class="admin-main">
+    <%- include('../partials/admin/header') %>
+
+    <div class="page-content">
+      <div class="page-header">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div class="ct-page-icon"><svg width="19" height="19"><use href="#i-box"/></svg></div>
+          <div>
+            <h1 class="page-title" style="display:flex; align-items:center; gap:10px;">LXC Containers <span class="ct-lxc-tag">SYSTEM CONTAINERS</span></h1>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">Lightweight OS containers with a real static IPv4 on the node's NAT bridge</p>
+          </div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-ghost btn-sm" onclick="loadContainers()"><svg width="13" height="13"><use href="#i-refresh"/></svg> Refresh</button>
+          <a href="/admin/lxc/create" class="btn btn-primary btn-sm"><svg width="13" height="13"><use href="#i-plus"/></svg> Create Container</a>
+        </div>
+      </div>
+
+      <div class="ct-grid" id="ctGrid">
+        <div class="empty-state ct-empty" style="padding:40px;">Loading containers…</div>
+      </div>
+    </div>
+
+    <%- include('../partials/admin/footer') %>
+  </div>
+</div>
+
+<script>
+function svg(id, size = 14) { return `<svg width="${size}" height="${size}"><use href="#${id}"/></svg>`; }
+function escHtml(str) { if (!str && str !== 0) return ''; return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function showToast(msg, type = 'info') {
+  let c = document.getElementById('toastContainer');
+  if (!c) { c = document.createElement('div'); c.id = 'toastContainer'; c.className = 'toast-container'; document.body.appendChild(c); }
+  const t = document.createElement('div'); t.className = `toast toast-${type}`;
+  t.innerHTML = `<span class="toast-message">${escHtml(msg)}</span><button class="toast-close" onclick="this.parentElement.remove()">×</button>`;
+  c.appendChild(t); setTimeout(() => t.remove(), 4500);
+}
+function confirmAction(msg, title) {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:3000;display:flex;align-items:center;justify-content:center;padding:20px;';
+    overlay.innerHTML = `<div style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:var(--radius-lg);max-width:420px;width:100%;overflow:hidden;">
+      <div style="padding:20px;"><h3 style="margin:0 0 8px;color:var(--text-primary);font-size:15px;">${escHtml(title)}</h3><p style="margin:0;color:var(--text-secondary);font-size:13px;">${escHtml(msg)}</p></div>
+      <div style="padding:14px 20px;border-top:1px solid var(--border-subtle);display:flex;gap:10px;justify-content:flex-end;">
+        <button id="cAcancel" style="padding:8px 16px;border-radius:6px;background:transparent;color:var(--text-secondary);border:1px solid var(--border-color);cursor:pointer;">Cancel</button>
+        <button id="cAconfirm" style="padding:8px 16px;border-radius:6px;background:linear-gradient(135deg,#ef4444,#dc2626);color:white;border:none;cursor:pointer;font-weight:600;">Confirm</button>
+      </div></div>`;
+    document.body.appendChild(overlay);
+    overlay.querySelector('#cAconfirm').onclick = () => { overlay.remove(); resolve(true); };
+    overlay.querySelector('#cAcancel').onclick = () => { overlay.remove(); resolve(false); };
+  });
+}
+
+let containers = [];
+
+async function loadContainers() {
+  try {
+    const r = await fetch('/api/lxc');
+    const data = await r.json();
+    containers = data.containers || [];
+    render();
+  } catch (e) { showToast('Could not load containers: ' + e.message, 'error'); }
+}
+
+function statusBadge(s) {
+  const st = String(s || 'stopped').toLowerCase();
+  return `<span class="ct-badge ${st}">${escHtml(st)}</span>`;
+}
+
+function render() {
+  const grid = document.getElementById('ctGrid');
+  if (!containers.length) {
+    grid.innerHTML = `<div class="empty-state ct-empty" style="padding:50px;">
+      <div style="color:var(--text-muted); margin-bottom:14px;">${svg('i-box', 34)}</div>
+      <h3 style="color:var(--text-primary); margin:0 0 6px;">No containers yet</h3>
+      <p style="color:var(--text-muted); font-size:13px; margin:0 0 16px;">LXC containers are created and run on a node's real LXC runtime — separate from KVM VMs.</p>
+      <a href="/admin/lxc/create" class="btn btn-primary btn-sm">${svg('i-plus', 12)} Create your first container</a>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = containers.map((c) => `
+    <div class="ct-card ${String(c.status).toLowerCase()}">
+      <div class="ct-head">
+        <div class="ct-name-row">
+          <div class="ct-icon">${svg('i-box', 17)}</div>
+          <div style="min-width:0;">
+            <div class="ct-name">${escHtml(c.name)}</div>
+            <div class="ct-sub">${escHtml(c.template || (c.distro + ':' + (c.release || '')))} · node ${escHtml(c.node_name || '#' + c.node_id)}</div>
+          </div>
+        </div>
+        ${statusBadge(c.status)}
+      </div>
+      <div class="ct-rows">
+        <div class="ct-row"><span class="k">Private IPv4</span><span class="v ip">${c.ipv4 ? escHtml(c.ipv4) : '<span style="color:var(--text-muted)">not assigned</span>'}</span></div>
+        <div class="ct-row"><span class="k">Resources</span><span class="v">${c.cpu_cores || 1} vCPU · ${c.memory_mb || 256} MB RAM</span></div>
+        <div class="ct-row"><span class="k">SSH</span><span class="v">${c.ssh_host_port ? 'host port ' + c.ssh_host_port : '—'}</span></div>
+        <div class="ct-row"><span class="k">Owner</span><span class="v">${escHtml(c.owner_name || (c.user_id ? '#' + c.user_id : '—'))}</span></div>
+      </div>
+      ${c.error ? `<div class="ct-error">${escHtml(c.error)}</div>` : ''}
+      <div class="ct-actions">
+        <a class="btn btn-outline btn-sm" href="/admin/lxc/${c.id}">${svg('i-info', 12)} Details</a>
+        ${String(c.status).toLowerCase() === 'running'
+          ? `<a class="btn btn-outline btn-sm" href="/admin/lxc/${c.id}#console">${svg('i-terminal', 12)} Console</a>`
+          : `<button class="btn btn-success btn-sm" onclick="doAction(${c.id}, 'start')">${svg('i-play', 12)} Start</button>`}
+      </div>
+    </div>`).join('');
+}
+
+async function doAction(id, action) {
+  try {
+    const r = await fetch(`/api/lxc/${id}/action`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Action failed');
+    showToast(`Container ${action}ed`, 'success');
+    loadContainers();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+window.addEventListener('load', loadContainers);
+</script>
+
+  <script src="/js/vnm-motion.js" defer></script>
+</body>
+</html>
