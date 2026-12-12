@@ -169,7 +169,7 @@ MIT — see [LICENSE](LICENSE).
 
 <div align="center">
 
-**Built with 🤍 by Hopingboyz**
+**Built with 🤍 by Immortal**
 
 ⭐ Star the repo if VNM Panel made your VPS life easier!
 
