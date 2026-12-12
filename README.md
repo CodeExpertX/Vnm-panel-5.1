@@ -41,7 +41,7 @@ worker host, or go **All-in-One** (panel + local agent, the node is registered
 and connected for you automatically).
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/nishant1477/vnm-panel3.0/main/vnm-installer.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/nishant1477/Vnm-panel-5.1/main/vnm-installer.sh | sudo bash
 ```
 
 You get a gradient truecolor banner, an animated system scan (OS, init system,
