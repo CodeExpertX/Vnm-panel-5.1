@@ -32,7 +32,7 @@
 #       sudo bash vnm-installer.sh
 #
 #   One-liner from GitHub:
-#       curl -fsSL https://raw.githubusercontent.com/CodeExpertX/Vnm-panel-5.1/main/vnm-installer.sh | sudo bash
+#       curl -fsSL https://raw.githubusercontent.com/nishant1477/vnm-panel3.0/main/vnm-installer.sh | sudo bash
 #
 #   Fully scripted (no prompts — for automation / curl | bash):
 #       sudo VNM_ROLE=panel  bash vnm-installer.sh
@@ -69,7 +69,7 @@ set -uo pipefail
 
 VNM_VERSION="3.5.2"
 VNM_INSTALLER_REV="1"
-REPO_URL_DEFAULT="https://github.com/nishant1477/vnm-panel3.0"
+REPO_URL_DEFAULT="https://github.com/CodeExpertX/Vnm-panel-5.1"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 0. CLI flags → env vars (everything can be driven either way)
@@ -828,9 +828,13 @@ install_panel() {
     ok "Dependencies rebuilt for Node $(node -v)"
   else
     info "npm install --omit=dev (1-3 min first run)…"
-    fx_run "npm install (panel dependencies)" -- env npm install --omit=dev --no-audit --no-fund \
+    fx_run "npm install (panel dependencies)" -- env npm --prefix "${INSTALL_DIR}" install --omit=dev --no-audit --no-fund \
       || { err "npm install failed — see $LOG_FILE"; exit 1; }
-    ( cd "${INSTALL_DIR}" && node -e "require('express');require('sqlite3')" >/dev/null 2>&1 ) || { err "dependencies fail to load"; exit 1; }
+    if ! ( cd "${INSTALL_DIR}" && node -e "require('express');require('sqlite3')" >/dev/null 2>&1 ); then
+      warn "Retrying native addon build (sqlite3) with C++17..."
+      ( cd "${INSTALL_DIR}" && CXXFLAGS="-std=c++17" npm rebuild sqlite3 --build-from-source >>"$LOG_FILE" 2>&1 ) || true
+      ( cd "${INSTALL_DIR}" && node -e "require('express');require('sqlite3')" >/dev/null 2>&1 ) || { err "dependencies fail to load"; exit 1; }
+    fi
     ok "Dependencies installed"
   fi
 
@@ -1264,7 +1268,7 @@ install_agent() { # $1=panel_url $2=token  (empty = ask)
   fx_run "rsync agent files" -- rsync -a --delete --exclude node_modules --exclude '.vnm-mode' --exclude '*.log' --exclude '*.pid' --exclude 'vnm-agent.run' "${AGENT_SRC}/" "$AGENT_DIR/"
   [ -d "${AGENT_SRC}/node_modules" ] && rsync -a "${AGENT_SRC}/node_modules/" "${AGENT_DIR}/node_modules/" 2>>"$LOG_FILE" || true
   if [ -f "${AGENT_DIR}/package.json" ] && [ ! -d "${AGENT_DIR}/node_modules" ]; then
-    fx_run "npm install (agent)" -- env npm install --omit=dev --no-audit --no-fund \
+    fx_run "npm install (agent)" -- env npm --prefix "$AGENT_DIR" install --omit=dev --no-audit --no-fund \
       || { err "agent npm install failed — see $LOG_FILE"; exit 1; }
   fi
   ( cd "$AGENT_DIR" && node -e "require('ws')" >/dev/null 2>&1 ) || { err "agent dependencies don't load"; exit 1; }
