@@ -32,7 +32,7 @@
 #       sudo bash vnm-installer.sh
 #
 #   One-liner from GitHub:
-#       curl -fsSL https://raw.githubusercontent.com/nishant1477/vnm-panel3.0/main/vnm-installer.sh | sudo bash
+#       curl -fsSL https://raw.githubusercontent.com/CodeExpertX/Vnm-panel-5.1/main/vnm-installer.sh | sudo bash
 #
 #   Fully scripted (no prompts — for automation / curl | bash):
 #       sudo VNM_ROLE=panel  bash vnm-installer.sh
