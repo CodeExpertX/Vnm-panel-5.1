@@ -41,7 +41,7 @@ worker host, or go **All-in-One** (panel + local agent, the node is registered
 and connected for you automatically).
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/nishant1477/Vnm-panel-5.1/main/vnm-installer.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/CodeExpertX/Vnm-panel-5.1/main/vnm-installer.sh | sudo bash
 ```
 
 You get a gradient truecolor banner, an animated system scan (OS, init system,
@@ -96,8 +96,8 @@ mode it didn't detect, tells you exactly what it found, and migrates cleanly
 when you re-run with a different one. You can force a mode:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/nishant1477/vnm-panel3.0/main/vnm-installer.sh | sudo VNM_MODE=standalone bash
-curl -fsSL https://raw.githubusercontent.com/nishant1477/vnm-panel3.0/main/vnm-installer.sh | sudo VNM_MODE=systemd bash
+curl -fsSL https://raw.githubusercontent.com/CodeExpertX/Vnm-panel-5.1/main/vnm-installer.sh | sudo VNM_MODE=standalone bash
+curl -fsSL https://raw.githubusercontent.com/CodeExpertX/Vnm-panel-5.1/main/vnm-installer.sh | sudo VNM_MODE=systemd bash
 ```
 
 Re-running the installer with the other mode **migrates seamlessly** (your data and settings are kept). `vnmctl` is installed in both modes and always knows which mode is active (`.vnm-mode`).
