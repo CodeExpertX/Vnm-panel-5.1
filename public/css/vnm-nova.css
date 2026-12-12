@@ -1,0 +1,942 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   VNM PANEL — "NOVA" DESIGN SYSTEM  (v3.5.5)
+   Loaded LAST (after admin.css / vnm-motion.css / vnm-platform.css).
+   Pure CSS layer: no markup or JS needed, so nothing functional can break.
+
+   Direction (VPS / cloud platform → dashboard-first):
+     • Style     — Bento grid + refined glassmorphism, deep "ink" surfaces
+     • Palette   — electric cyan → blue signature, mint = healthy, amber = warn,
+                   coral = danger. Violet is only a faint ambient glow.
+     • Type      — Space Grotesk (headings), Inter (UI), JetBrains Mono (numbers)
+     • Motion    — 150–260 ms, one easing curve, all disabled for reduced-motion
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+/* ────────────────────────────────────────────────────────────────────────────
+   1. TOKENS
+   ──────────────────────────────────────────────────────────────────────────── */
+:root {
+  --nova-cyan: #22d3ee;
+  --nova-blue: #3b82f6;
+  --nova-indigo: #6366f1;
+  --nova-mint: #34d399;
+  --nova-amber: #fbbf24;
+  --nova-coral: #fb7185;
+
+  --nova-grad: linear-gradient(125deg, #2dd4bf 0%, #22d3ee 28%, #3b82f6 68%, #6366f1 100%);
+  --nova-grad-soft: linear-gradient(125deg, rgba(45,212,191,.16), rgba(34,211,238,.14) 30%, rgba(59,130,246,.14) 70%, rgba(99,102,241,.14));
+
+  /* Re-point the Aurora tokens so every existing rule inherits Nova */
+  --aurora-gradient: var(--nova-grad);
+  --aurora-gradient-soft: var(--nova-grad-soft);
+
+  --bg-primary: #060810;
+  --bg-secondary: #0a0e1a;
+  --bg-card: rgba(14, 19, 34, 0.66);
+  --bg-card-hover: rgba(20, 28, 49, 0.78);
+  --bg-sidebar: rgba(8, 11, 21, 0.82);
+  --bg-header: rgba(8, 11, 21, 0.66);
+  --bg-input: rgba(10, 15, 28, 0.78);
+  --bg-modal: rgba(12, 17, 31, 0.97);
+  --bg-table-hover: rgba(34, 211, 238, 0.055);
+
+  --accent-primary: #22d3ee;
+  --accent-secondary: #60a5fa;
+  --accent-tertiary: #93c5fd;
+  --accent-green: #34d399;
+  --accent-red: #fb7185;
+  --accent-orange: #fbbf24;
+  --accent-blue: #60a5fa;
+  --accent-teal: #2dd4bf;
+  --text-accent: #5eead4;
+
+  --border-color: rgba(148, 163, 184, 0.15);
+  --border-card: rgba(148, 163, 184, 0.13);
+  --border-color-hover: rgba(34, 211, 238, 0.42);
+  --border-focus: rgba(34, 211, 238, 0.6);
+  --shadow-glow: 0 0 36px rgba(34, 211, 238, 0.16);
+  --shadow-button: 0 6px 22px rgba(34, 211, 238, 0.28);
+  --shadow-focus: 0 0 0 3px rgba(34, 211, 238, 0.22);
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --nova-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.light-theme {
+  --bg-primary: #f3f6fc;
+  --bg-secondary: #ffffff;
+  --bg-card: rgba(255, 255, 255, 0.82);
+  --bg-card-hover: rgba(255, 255, 255, 0.96);
+  --bg-sidebar: rgba(255, 255, 255, 0.82);
+  --bg-header: rgba(255, 255, 255, 0.74);
+  --bg-input: rgba(241, 245, 252, 0.9);
+  --bg-modal: rgba(255, 255, 255, 0.99);
+  --bg-table-hover: rgba(37, 99, 235, 0.05);
+  --accent-primary: #0891b2;
+  --accent-secondary: #2563eb;
+  --accent-green: #059669;
+  --accent-red: #e11d48;
+  --accent-orange: #d97706;
+  --text-primary: #0b1220;
+  --text-secondary: #26334a;
+  --text-muted: #5b6b85;
+  --text-accent: #0e7490;
+  --border-color: rgba(15, 23, 42, 0.12);
+  --border-card: rgba(15, 23, 42, 0.09);
+  --border-color-hover: rgba(8, 145, 178, 0.5);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --shadow-button: 0 6px 18px rgba(37, 99, 235, 0.25);
+  --nova-grad: linear-gradient(125deg, #0d9488 0%, #0891b2 30%, #2563eb 72%, #4f46e5 100%);
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   2. BASE — type, canvas, scrollbars
+   ──────────────────────────────────────────────────────────────────────────── */
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'cv11', 'ss01';
+}
+h1, h2, h3, .page-title, .card-title, .settings-section-title,
+.sidebar-brand-name, .login-title, .modal-title {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+.stat-value, .stat-value-enhanced, .vm-stat-value, .resource-ring-value,
+.system-stat-value, .mono, code, kbd, pre, .code-block,
+td.mono, .ip, .badge-count {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+::selection { background: rgba(34, 211, 238, 0.3); color: #fff; }
+
+/* Ambient canvas: layered mesh + faint dot grid + vignette */
+body:not(.light-theme) {
+  background:
+    radial-gradient(1100px 600px at 8% -8%, rgba(34, 211, 238, 0.11), transparent 60%),
+    radial-gradient(900px 560px at 96% 4%, rgba(59, 130, 246, 0.10), transparent 60%),
+    radial-gradient(800px 520px at 60% 108%, rgba(99, 102, 241, 0.09), transparent 60%),
+    var(--bg-primary) !important;
+  background-attachment: fixed !important;
+}
+body.light-theme {
+  background:
+    radial-gradient(1000px 520px at 5% -10%, rgba(34, 211, 238, 0.16), transparent 60%),
+    radial-gradient(900px 520px at 100% 0%, rgba(99, 102, 241, 0.10), transparent 60%),
+    var(--bg-primary) !important;
+  background-attachment: fixed !important;
+}
+/* Dot grid lives on <html>::before (z -1, above the Aurora orbs at -2, below
+   all content). body::after keeps the Aurora noise layer untouched. */
+html::before {
+  content: '';
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: -1;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.10) 1px, transparent 1.2px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 0%, transparent 72%);
+          mask-image: radial-gradient(ellipse at 50% 30%, #000 0%, transparent 72%);
+  opacity: .55;
+}
+html:has(body.light-theme)::before { display: none; }
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   3. LAYOUT BUG FIXES
+   ──────────────────────────────────────────────────────────────────────────── */
+/* BUG: the page-in animation (fill-mode `both`) left a transform on
+   .admin-main, which turns it into the containing block for the fixed header
+   → header was pushed a full sidebar-width to the right and clipped.
+   Fix: never animate a transform on the element that contains the header;
+   animate the content wrapper instead. */
+.admin-main {
+  animation: none !important;
+  transform: none !important;
+}
+.admin-content, .page-content {
+  animation: novaRise 420ms var(--nova-ease) backwards;
+}
+@keyframes novaRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+body.page-exiting .admin-main { opacity: 1 !important; transform: none !important; }
+
+/* Breadcrumb: keep the current page readable, let the trail shrink */
+.header-left { min-width: 0; }
+.breadcrumb { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+.breadcrumb-item { white-space: nowrap; }
+.breadcrumb-item.active {
+  overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  color: var(--text-primary); font-weight: 600;
+}
+
+/* Vertical rhythm: sections stacked inside content never touch */
+.admin-content > * + *,
+.page-content > * + * { margin-top: 20px; }
+.admin-content > .stats-grid + *,
+.admin-content > .quick-actions-grid + * { margin-top: 20px; }
+.admin-content .d-grid { gap: 20px; }
+
+/* Content gutter + max width feels more intentional on ultra-wide */
+.admin-content, .page-content { max-width: 1680px; margin-inline: auto; }
+
+/* ────────────────────────────────────────────────────────────────────────────
+   4. SIDEBAR
+   ──────────────────────────────────────────────────────────────────────────── */
+.admin-sidebar {
+  background: linear-gradient(190deg, rgba(10, 15, 28, .92), rgba(6, 8, 16, .96)) !important;
+  border-right: 1px solid var(--border-subtle) !important;
+}
+body.light-theme .admin-sidebar {
+  background: linear-gradient(190deg, rgba(255,255,255,.92), rgba(244,247,253,.96)) !important;
+}
+.sidebar-brand-name {
+  font-weight: 700; font-size: 17px; letter-spacing: -0.02em;
+  background: var(--nova-grad); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+}
+.sidebar-brand-version { font-family: var(--font-mono); letter-spacing: .06em; opacity: .75; }
+
+.nav-section-label {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .14em;
+  color: var(--text-muted); opacity: .8;
+}
+.admin-sidebar .nav-item {
+  position: relative;
+  border-radius: 12px;
+  margin-block: 2px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  transition: background var(--transition-fast), color var(--transition-fast),
+              transform var(--transition-fast), border-color var(--transition-fast);
+}
+.admin-sidebar .nav-item:hover {
+  background: rgba(148, 163, 184, 0.09) !important;
+  color: var(--text-primary);
+  transform: translateX(2px);
+}
+.admin-sidebar .nav-item.active {
+  color: var(--text-primary) !important;
+  background: linear-gradient(90deg, rgba(34,211,238,.17), rgba(59,130,246,.07) 70%, transparent) !important;
+  border-color: rgba(34, 211, 238, 0.22) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 6px 20px -8px rgba(34, 211, 238, .35);
+}
+.admin-sidebar .nav-item.active::before {
+  content: ''; position: absolute; left: -11px; top: 22%; bottom: 22%;
+  width: 3px; border-radius: 0 4px 4px 0;
+  background: var(--nova-grad);
+  box-shadow: 0 0 14px rgba(34, 211, 238, .7);
+}
+.admin-sidebar .nav-item.active .nav-icon { color: var(--accent-primary) !important; }
+body.light-theme .admin-sidebar .nav-item.active {
+  background: linear-gradient(90deg, rgba(8,145,178,.14), transparent) !important;
+}
+
+.sidebar-user, .sidebar-footer .sidebar-user {
+  border-radius: 14px !important;
+  background: rgba(148, 163, 184, 0.07) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   5. HEADER
+   ──────────────────────────────────────────────────────────────────────────── */
+.admin-header {
+  background: var(--bg-header) !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+}
+.header-search .search-input-wrapper {
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid var(--border-subtle);
+  transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+}
+.header-search .search-input-wrapper:hover { border-color: var(--border-color); }
+.header-search .search-input-wrapper:focus-within {
+  background: rgba(34, 211, 238, 0.06);
+  border-color: var(--border-focus) !important;
+  box-shadow: var(--shadow-focus) !important;
+}
+.header-btn, .theme-switcher { border-radius: 11px; }
+.header-btn:hover { background: rgba(34, 211, 238, 0.10); color: var(--accent-primary); }
+.header-user { border-radius: 12px; }
+.header-user-avatar, .user-avatar {
+  background: var(--nova-grad) !important;
+  color: #04121c !important; font-weight: 700;
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, .25);
+}
+.header-status {
+  border-radius: 999px; font-weight: 600; letter-spacing: .02em;
+  background: rgba(52, 211, 153, 0.10) !important;
+  border: 1px solid rgba(52, 211, 153, 0.35) !important;
+  color: var(--nova-mint) !important;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   6. PAGE HEADERS
+   ──────────────────────────────────────────────────────────────────────────── */
+.page-title { font-size: clamp(22px, 2.2vw, 30px); font-weight: 700; }
+.page-subtitle { color: var(--text-muted); }
+.page-header { margin-bottom: 22px; }
+
+/* ────────────────────────────────────────────────────────────────────────────
+   7. CARDS (gradient hairline border + inner highlight)
+   ──────────────────────────────────────────────────────────────────────────── */
+.card, .settings-section, .vm-card, .template-card, .quick-action-card,
+.stat-card, .stat-card-enhanced, .glass-panel, .vm-list-item {
+  position: relative;
+  border-radius: var(--radius-lg) !important;
+  background: var(--gradient-card), var(--bg-card);
+  border: 1px solid var(--border-card) !important;
+  box-shadow: var(--shadow-card);
+  transition: transform var(--transition-normal), border-color var(--transition-normal),
+              box-shadow var(--transition-normal), background var(--transition-normal);
+}
+body.light-theme .card, body.light-theme .settings-section, body.light-theme .vm-card,
+body.light-theme .stat-card, body.light-theme .stat-card-enhanced,
+body.light-theme .template-card, body.light-theme .quick-action-card {
+  background: var(--bg-card);
+}
+.card:hover, .vm-card:hover, .template-card:hover, .quick-action-card:hover,
+.stat-card:hover, .stat-card-enhanced:hover {
+  border-color: var(--border-color-hover) !important;
+  box-shadow: var(--shadow-card), 0 18px 44px -18px rgba(34, 211, 238, 0.28);
+}
+.card-header {
+  border-bottom: 1px solid var(--border-subtle) !important;
+  padding: 16px 20px;
+}
+.card-title { font-weight: 600; font-size: 15px; }
+.card-body { padding: 20px; }
+.card-footer { border-top: 1px solid var(--border-subtle) !important; }
+
+/* Stat tiles — big mono numerals, glowing icon chip */
+.stat-value, .stat-value-enhanced {
+  font-weight: 600; letter-spacing: -0.03em;
+  font-size: clamp(26px, 2.4vw, 34px) !important;
+}
+.stat-label, .stat-label-enhanced {
+  font-size: 11px !important; font-weight: 600; letter-spacing: .09em; color: var(--text-muted);
+}
+.stat-icon, .stat-icon-box {
+  border-radius: 12px !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-color, #22d3ee) 30%, transparent),
+              0 8px 22px -8px color-mix(in srgb, var(--accent-color, #22d3ee) 70%, transparent);
+}
+.stat-card-enhanced::before {
+  height: 2px !important;
+  background: linear-gradient(90deg, var(--accent-color, #22d3ee), transparent 85%) !important;
+}
+.stat-card-enhanced::after, .stat-card::after {
+  content: ''; position: absolute; inset: auto -20% -60% 30%; height: 120%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-color, #22d3ee) 22%, transparent), transparent);
+  opacity: .5; pointer-events: none; z-index: 0;
+}
+.stat-card > *, .stat-card-enhanced > * { position: relative; z-index: 1; }
+
+/* Quick actions as bento tiles */
+.quick-action-card { padding: 18px 20px; }
+.quick-action-card:hover { transform: translateY(-3px); }
+
+/* ────────────────────────────────────────────────────────────────────────────
+   8. BUTTONS
+   ──────────────────────────────────────────────────────────────────────────── */
+.btn {
+  border-radius: 12px; font-weight: 600; letter-spacing: .005em;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast),
+              background var(--transition-fast), border-color var(--transition-fast), filter var(--transition-fast);
+}
+.btn:active { transform: translateY(1px) scale(.985); }
+.btn-primary {
+  background: var(--nova-grad) !important;
+  color: #04121c !important;
+  border: 1px solid rgba(255,255,255,.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), var(--shadow-button);
+}
+.btn-primary:hover {
+  filter: brightness(1.08) saturate(1.1);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 10px 30px rgba(34, 211, 238, .38);
+}
+body.light-theme .btn-primary { color: #fff !important; }
+.btn-outline, .btn-ghost {
+  background: rgba(148, 163, 184, 0.06) !important;
+  border: 1px solid var(--border-color) !important;
+  color: var(--text-primary) !important;
+}
+.btn-outline:hover, .btn-ghost:hover {
+  border-color: var(--border-color-hover) !important;
+  background: rgba(34, 211, 238, 0.09) !important;
+}
+.btn-success { box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 6px 20px rgba(52,211,153,.25); }
+.btn-danger { box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 6px 20px rgba(251,113,133,.22); }
+.btn:disabled, .btn[disabled] { opacity: .5; cursor: not-allowed; filter: grayscale(.4); transform: none; }
+button, .btn, a.btn, [role=button], select, label[for], .nav-item, .tab-btn { cursor: pointer; }
+
+/* ────────────────────────────────────────────────────────────────────────────
+   9. FORMS
+   ──────────────────────────────────────────────────────────────────────────── */
+.form-control, select.form-control, textarea.form-control, .search-input {
+  border-radius: 12px !important;
+  background: var(--bg-input) !important;
+  border: 1px solid var(--border-color) !important;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+}
+.form-control:hover { border-color: rgba(148, 163, 184, 0.3) !important; }
+.form-control:focus {
+  border-color: var(--border-focus) !important;
+  box-shadow: var(--shadow-focus) !important;
+  outline: none;
+}
+.form-label { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--text-secondary); }
+.form-hint { color: var(--text-muted); }
+
+/* Toggles */
+.toggle-input:checked + .toggle-track, .toggle-input:checked ~ .toggle-track {
+  background: var(--nova-grad) !important;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   10. TABLES
+   ──────────────────────────────────────────────────────────────────────────── */
+.table-container, .table-wrap {
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  overflow: auto;
+  background: var(--bg-card);
+}
+.table { border-collapse: separate; border-spacing: 0; width: 100%; }
+.table th {
+  position: sticky; top: 0; z-index: 2;
+  background: color-mix(in srgb, var(--bg-secondary) 92%, transparent);
+  backdrop-filter: blur(10px);
+  font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-color);
+  padding: 13px 16px;
+}
+.table td { padding: 14px 16px; border-bottom: 1px solid var(--border-subtle); }
+.table tbody tr { transition: background var(--transition-fast); }
+.table tbody tr:hover { background: var(--bg-table-hover); }
+.table tbody tr:last-child td { border-bottom: 0; }
+
+/* ────────────────────────────────────────────────────────────────────────────
+   11. BADGES, STATUS, PROGRESS
+   ──────────────────────────────────────────────────────────────────────────── */
+.badge {
+  border-radius: 999px; font-weight: 600; letter-spacing: .03em;
+  padding: 4px 10px; border: 1px solid transparent;
+}
+.badge-running { background: rgba(52,211,153,.12) !important; color: var(--nova-mint) !important; border-color: rgba(52,211,153,.32) !important; }
+.badge-stopped { background: rgba(148,163,184,.12) !important; color: #a8b6cc !important; border-color: rgba(148,163,184,.25) !important; }
+.badge-error   { background: rgba(251,113,133,.12) !important; color: var(--nova-coral) !important; border-color: rgba(251,113,133,.32) !important; }
+.badge-pending { background: rgba(251,191,36,.12) !important; color: var(--nova-amber) !important; border-color: rgba(251,191,36,.3) !important; }
+.badge-admin   { background: rgba(59,130,246,.14) !important; color: #93c5fd !important; border-color: rgba(59,130,246,.35) !important; }
+body.light-theme .badge-stopped { color: #475569 !important; }
+body.light-theme .badge-running { color: #047857 !important; }
+body.light-theme .badge-error { color: #be123c !important; }
+body.light-theme .badge-pending { color: #b45309 !important; }
+
+.status-dot { box-shadow: 0 0 10px currentColor; }
+
+.progress, .system-stat-bar { border-radius: 999px; background: var(--bg-track); overflow: hidden; }
+.progress-bar, .system-stat-fill {
+  border-radius: 999px;
+  background: var(--nova-grad) !important;
+  box-shadow: 0 0 14px rgba(34, 211, 238, .45);
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   12. MODALS, DROPDOWNS, TOASTS, TABS
+   ──────────────────────────────────────────────────────────────────────────── */
+.modal-overlay { backdrop-filter: blur(8px) saturate(1.2); -webkit-backdrop-filter: blur(8px) saturate(1.2); }
+.modal {
+  border-radius: var(--radius-xl) !important;
+  background: var(--bg-modal) !important;
+  border: 1px solid var(--border-color) !important;
+  box-shadow: 0 40px 100px -20px rgba(0, 0, 0, .75), 0 0 0 1px rgba(255,255,255,.03) inset;
+}
+.dropdown-menu {
+  border-radius: 14px !important;
+  border: 1px solid var(--border-color) !important;
+  background: var(--bg-modal) !important;
+  box-shadow: 0 24px 60px -12px rgba(0,0,0,.65);
+}
+.dropdown-item { border-radius: 9px; margin: 2px 6px; }
+.dropdown-item:hover { background: rgba(34, 211, 238, 0.09) !important; }
+.toast {
+  border-radius: 14px !important;
+  border: 1px solid var(--border-color) !important;
+  backdrop-filter: blur(16px);
+}
+.tabs { border-bottom: 1px solid var(--border-subtle); gap: 4px; }
+.tab-btn { border-radius: 10px 10px 0 0; font-weight: 600; }
+.tab-btn.active { color: var(--accent-primary) !important; border-bottom-color: var(--accent-primary) !important; }
+
+.empty-state-icon { color: var(--accent-primary); opacity: .55; filter: drop-shadow(0 0 18px rgba(34,211,238,.35)); }
+.alert { border-radius: 14px; }
+.skeleton { border-radius: 10px; }
+
+/* Terminal / code */
+.terminal-container, .code-block, pre {
+  border-radius: 14px;
+  border: 1px solid var(--border-card);
+  background: rgba(4, 7, 14, .78);
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   13. LOGIN  — split-screen hero (matches the new markup in users/login.ejs)
+   ──────────────────────────────────────────────────────────────────────────── */
+/* BUG: motion.css turned `.login-card::before` into a rotating conic ring, but
+   login.ejs also uses that pseudo-element as a 3 px accent bar. The two rules
+   fought and the bar rotated into a stray diagonal line across the card. */
+.login-card::before { animation: none !important; transform: none !important; }
+.login-container::before { display: none !important; }
+
+.nv-login {
+  min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  position: relative; z-index: 1;
+}
+.nv-hero {
+  position: relative; padding: clamp(32px, 5vw, 72px);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 36px;
+  overflow: hidden;
+}
+.nv-hero::before {  /* orbit rings */
+  content: ''; position: absolute; width: 760px; height: 760px; right: -280px; top: 50%;
+  transform: translateY(-50%); border-radius: 50%; pointer-events: none;
+  border: 1px solid rgba(34, 211, 238, .13);
+  box-shadow: 0 0 0 90px rgba(34,211,238,.025), 0 0 0 180px rgba(59,130,246,.02), inset 0 0 120px rgba(34,211,238,.06);
+}
+.nv-brand { display: flex; align-items: center; gap: 12px; position: relative; }
+.nv-brand img { width: 44px; height: 44px; border-radius: 12px; object-fit: contain; box-shadow: 0 0 0 1px rgba(34,211,238,.3), 0 10px 30px -8px rgba(34,211,238,.5); }
+.nv-brand b { font-family: var(--font-display); font-size: 22px; letter-spacing: -.02em; }
+.nv-brand small { display: block; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .12em; color: var(--text-muted); }
+.nv-headline {
+  font-family: var(--font-display); font-weight: 700; line-height: 1.04; letter-spacing: -.03em;
+  font-size: clamp(34px, 4.4vw, 60px); max-width: 15ch; margin: 0 0 18px;
+}
+.nv-headline span { background: var(--nova-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.nv-lead { color: var(--text-secondary); font-size: clamp(15px, 1.2vw, 17px); max-width: 46ch; line-height: 1.6; margin: 0; }
+.nv-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 560px; position: relative; }
+.nv-feature {
+  display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px;
+  border-radius: 16px; background: rgba(148,163,184,.06); border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(10px);
+  transition: transform var(--transition-normal), border-color var(--transition-normal), background var(--transition-normal);
+}
+.nv-feature:hover { transform: translateY(-3px); border-color: var(--border-color-hover); background: rgba(34,211,238,.06); }
+.nv-feature i {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px;
+  background: var(--nova-grad-soft); color: var(--accent-primary); border: 1px solid rgba(34,211,238,.25);
+}
+.nv-feature strong { display: block; font-size: 13.5px; font-weight: 600; }
+.nv-feature span { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+.nv-stats { display: flex; gap: 28px; flex-wrap: wrap; position: relative; }
+.nv-stats div b { display: block; font-family: var(--font-mono); font-size: 22px; font-weight: 600; letter-spacing: -.03em; }
+.nv-stats div span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+
+.nv-panel { display: grid; place-items: center; padding: clamp(20px, 4vw, 56px); position: relative; }
+.nv-panel .login-page { min-height: 0; padding: 0; width: 100%; display: grid; place-items: center; }
+.nv-panel .login-container { width: 100%; max-width: 440px; padding: 0; background: none; border: 0; box-shadow: none; }
+.nv-panel .login-card {
+  border-radius: 26px !important; padding: 34px 32px !important;
+  background: linear-gradient(160deg, rgba(20,28,49,.82), rgba(10,15,28,.9)) !important;
+  border: 1px solid var(--border-color) !important;
+  box-shadow: 0 40px 100px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.03) inset, 0 0 80px -30px rgba(34,211,238,.35);
+  backdrop-filter: blur(24px) saturate(1.4);
+}
+body.light-theme .nv-panel .login-card { background: rgba(255,255,255,.9) !important; }
+.nv-panel .login-card::before { height: 3px; background: var(--nova-grad); }
+.nv-panel .login-title { font-size: 26px; font-weight: 700; }
+.nv-panel .btn-primary.btn-lg { height: 48px; font-size: 15px; }
+.nv-secure {
+  display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px;
+  font-size: 11.5px; color: var(--text-muted);
+}
+.nv-secure svg { color: var(--nova-mint); }
+@media (max-width: 960px) {
+  .nv-login { grid-template-columns: 1fr; }
+  .nv-hero { padding: 28px 22px 8px; gap: 22px; }
+  .nv-hero::before, .nv-features, .nv-stats, .nv-lead { display: none; }
+  .nv-headline { font-size: 30px; max-width: none; margin-bottom: 0; }
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   14. RESPONSIVE POLISH
+   ──────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .admin-content, .page-content { padding: 16px 14px !important; }
+  .card-body { padding: 16px; }
+  .page-header { flex-wrap: wrap; gap: 12px; }
+  .table-container, .table-wrap { -webkit-overflow-scrolling: touch; }
+}
+@media (hover: none) {
+  .card:hover, .vm-card:hover, .template-card:hover, .quick-action-card:hover,
+  .stat-card:hover, .stat-card-enhanced:hover, .btn-primary:hover { transform: none; }
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   15. REDUCED MOTION
+   ──────────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .admin-content, .page-content { animation: none !important; }
+  .nv-feature, .btn, .card, .admin-sidebar .nav-item { transition: none !important; }
+  html { scroll-behavior: auto; }
+}
+@media print {
+  html::before { display: none; }
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   16. v4.2.1 FOLLOW-UPS
+   ──────────────────────────────────────────────────────────────────────────── */
+/* Login: the form column must not sit inside a second glass box */
+.nv-panel .login-container {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  overflow: visible !important; animation: none !important;
+}
+.nv-panel .login-card { animation: loginCardIn 560ms var(--nova-ease) backwards !important; }
+/* Primary call-to-action that used to be an inline white button */
+.btn-refresh.nv-cta {
+  background: var(--nova-grad) !important; color: #04121c !important;
+  border: 1px solid rgba(255,255,255,.18) !important; font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), var(--shadow-button);
+}
+body.light-theme .btn-refresh.nv-cta { color: #fff !important; }
+.btn-refresh.nv-cta:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.nv-panel .login-page { background: transparent !important; }
+/* Palette input already draws its own focus ring */
+.cp-panel input:focus-visible, .cp-panel input:focus { outline: none; }
+
+/* ────────────────────────────────────────────────────────────────────────────
+   17. v4.2.2 — fixes found while testing with real data
+   ──────────────────────────────────────────────────────────────────────────── */
+/* Native controls (checkboxes, selects' popups, date pickers, scrollbars)
+   follow the active theme instead of rendering as bright white boxes. */
+:root { color-scheme: dark; }
+body.light-theme, html:has(body.light-theme) { color-scheme: light; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary); }
+
+/* Row action buttons: keep them on ONE line. The VM column has spare width,
+   the actions column used to wrap Delete onto a second row. */
+.table td:has(> div > .btn-icon),
+.table td:has(> .btn-icon) { white-space: nowrap; width: 1%; }
+.table td > div[style*="flex-wrap: wrap"]:has(> .btn-icon),
+.table td > div[style*="flex-wrap:wrap"]:has(> .btn-icon) { flex-wrap: nowrap !important; }
+/* Values like "32.0 GB" must not break between number and unit */
+.table td div[style*="display:flex"] strong,
+.table td div[style*="display: flex"] strong { white-space: nowrap; }
+.table td .badge { white-space: nowrap; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   18. NOVA 2 — NEW APP SHELL  (v5.0.0 full redesign)
+   Floating glass sidebar + floating command bar, inset from the viewport edge.
+   All selectors are prefixed with `html` so they win over vnm-platform.css even
+   though that sheet is loaded after this one in several views.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --header-height: 60px;
+  --nv-gap: 14px;
+  --nv-sbw: 268px;
+  --nv-sbw-c: 80px;
+  --nv-r-shell: 26px;
+}
+@media (max-width: 480px) { :root { --header-height: 56px; } }
+
+/* ---- Desktop / tablet geometry ------------------------------------------ */
+@media (min-width: 769px) {
+  html body .admin-sidebar {
+    top: var(--nv-gap) !important; left: var(--nv-gap) !important;
+    height: calc(100vh - var(--nv-gap) * 2) !important;
+    width: var(--nv-sbw) !important;
+    border-radius: var(--nv-r-shell) !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: 0 40px 90px -40px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.025) inset !important;
+  }
+  html body .admin-main {
+    margin-left: calc(var(--nv-sbw) + var(--nv-gap) * 2) !important;
+    padding-top: calc(var(--header-height) + var(--nv-gap) * 2) !important;
+  }
+  html body .admin-header {
+    top: var(--nv-gap) !important;
+    left: calc(var(--nv-sbw) + var(--nv-gap) * 2) !important;
+    right: var(--nv-gap) !important;
+    height: var(--header-height) !important;
+    border-radius: 20px !important;
+    border: 1px solid var(--border-color) !important;
+    padding: 0 12px 0 16px !important;
+    box-shadow: 0 18px 50px -26px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.02) inset;
+  }
+}
+@media (min-width: 901px) {
+  html body.sidebar-collapsed .admin-sidebar { width: var(--nv-sbw-c) !important; }
+  html body.sidebar-collapsed .admin-main   { margin-left: calc(var(--nv-sbw-c) + var(--nv-gap) * 2) !important; }
+  html body.sidebar-collapsed .admin-header { left: calc(var(--nv-sbw-c) + var(--nv-gap) * 2) !important; }
+}
+/* ---- Phone geometry ------------------------------------------------------ */
+@media (max-width: 768px) {
+  html body .admin-header {
+    top: 10px !important; left: 10px !important; right: 10px !important;
+    height: var(--header-height) !important; border-radius: 18px !important;
+    border: 1px solid var(--border-color) !important;
+  }
+  html body .admin-main { padding-top: calc(var(--header-height) + 22px) !important; }
+  html body .admin-sidebar {
+    top: 10px !important; left: 10px !important; bottom: 10px;
+    height: calc(100vh - 20px) !important; width: min(300px, calc(100vw - 20px)) !important;
+    border-radius: 24px !important; border: 1px solid var(--border-color) !important;
+    transform: translateX(calc(-100% - 24px));
+  }
+  html body .admin-sidebar.open { transform: translateX(0); }
+}
+html body .admin-sidebar::after { display: none !important; }   /* old hairline */
+
+/* ---- Sidebar interior ---------------------------------------------------- */
+html body .admin-sidebar {
+  background:
+    radial-gradient(420px 260px at 0% 0%, rgba(34,211,238,.10), transparent 70%),
+    radial-gradient(360px 280px at 100% 100%, rgba(99,102,241,.09), transparent 70%),
+    linear-gradient(180deg, rgba(12,17,31,.90), rgba(7,10,19,.94)) !important;
+}
+body.light-theme .admin-sidebar {
+  background:
+    radial-gradient(420px 260px at 0% 0%, rgba(34,211,238,.14), transparent 70%),
+    linear-gradient(180deg, rgba(255,255,255,.94), rgba(244,247,253,.96)) !important;
+}
+html body .sidebar-brand {
+  margin: 14px 14px 8px; padding: 12px 12px !important;
+  border-radius: 18px; border: 1px solid rgba(34,211,238,.18) !important;
+  background: linear-gradient(135deg, rgba(34,211,238,.12), rgba(59,130,246,.06) 60%, transparent) !important;
+  gap: 12px;
+}
+html body .sidebar-brand-icon { width: 42px !important; height: 42px !important; border-radius: 13px !important;
+  box-shadow: 0 8px 24px -8px rgba(34,211,238,.6); }
+html body .sidebar-nav { padding: 6px 12px 12px !important; scrollbar-width: thin; }
+html body .nav-section { margin-bottom: 6px; }
+html body .nav-section-label {
+  padding: 14px 10px 6px !important; font-size: 10px !important; letter-spacing: .16em !important;
+  color: var(--text-muted) !important; opacity: .85;
+}
+html body .admin-sidebar .nav-item {
+  gap: 12px !important; padding: 6px 10px 6px 6px !important; margin-block: 2px !important;
+  border-radius: 14px !important; min-height: 46px;
+}
+html body .admin-sidebar .nav-item .nav-icon {
+  width: 34px !important; height: 34px !important; flex: none; border-radius: 11px !important;
+  display: grid !important; place-items: center;
+  background: var(--nv-tint, rgba(148,163,184,.10)) !important;
+  color: var(--nv-ink, var(--text-secondary)) !important;
+  transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+html body .admin-sidebar .nav-item:hover .nav-icon { transform: scale(1.06); }
+html body .admin-sidebar .nav-item.active {
+  background: linear-gradient(90deg, rgba(34,211,238,.13), rgba(59,130,246,.04) 70%, transparent) !important;
+  border-color: rgba(34,211,238,.2) !important; box-shadow: none !important;
+}
+html body .admin-sidebar .nav-item.active::before { display: none !important; }
+html body .admin-sidebar .nav-item.active .nav-icon {
+  background: var(--nova-grad) !important; color: #04121c !important;
+  box-shadow: 0 8px 20px -6px rgba(34,211,238,.65);
+}
+html body .admin-sidebar .nav-text { font-size: 13.5px; font-weight: 550; }
+/* Section accent tints so the menu is scannable at a glance */
+.nav-section:nth-of-type(1) { --nv-tint: rgba(34,211,238,.13); --nv-ink: #5eead4; }
+.nav-section:nth-of-type(2) { --nv-tint: rgba(59,130,246,.15); --nv-ink: #93c5fd; }
+.nav-section:nth-of-type(3) { --nv-tint: rgba(45,212,191,.13); --nv-ink: #5eead4; }
+.nav-section:nth-of-type(4) { --nv-tint: rgba(129,140,248,.15); --nv-ink: #a5b4fc; }
+.nav-section:nth-of-type(5) { --nv-tint: rgba(251,191,36,.13); --nv-ink: #fcd34d; }
+.nav-section:nth-of-type(6) { --nv-tint: rgba(251,113,133,.12); --nv-ink: #fda4af; }
+.nav-section:nth-of-type(7) { --nv-tint: rgba(52,211,153,.13); --nv-ink: #6ee7b7; }
+body.light-theme .nav-section:nth-of-type(n) { --nv-ink: var(--text-secondary); }
+html body .nav-badge {
+  font-family: var(--font-mono); font-size: 10.5px !important; font-weight: 600;
+  min-width: 22px; height: 20px; border-radius: 999px !important;
+  background: rgba(34,211,238,.16) !important; color: var(--accent-primary) !important;
+  border: 1px solid rgba(34,211,238,.3) !important;
+}
+html body .sidebar-footer { padding: 12px !important; border-top: 1px solid var(--border-subtle) !important; }
+html body .sidebar-user { padding: 10px !important; }
+
+/* Collapsed rail: icon tiles only, centred */
+@media (min-width: 901px) {
+  html body.sidebar-collapsed .sidebar-brand { margin: 14px 10px 8px; padding: 8px !important; justify-content: center; }
+  html body.sidebar-collapsed .sidebar-nav { padding: 6px 10px 12px !important; }
+  html body.sidebar-collapsed .admin-sidebar .nav-item { padding: 6px !important; justify-content: center; }
+  html body.sidebar-collapsed .nav-section-label { visibility: hidden; height: 6px; padding: 0 !important; }
+}
+
+/* ---- Command bar (header) ------------------------------------------------ */
+html body .admin-header { gap: 12px !important; }
+html body .header-search { max-width: 520px; flex: 1 1 340px; margin: 0 auto; }
+html body .header-search .search-input-wrapper { height: 40px; border-radius: 14px; padding-inline: 12px; }
+html body .header-search .search-input { font-size: 13.5px; }
+html body .theme-switcher { border-radius: 14px; padding: 3px; background: rgba(148,163,184,.08); border: 1px solid var(--border-subtle); }
+html body .theme-btn { border-radius: 11px; }
+html body .theme-btn.active { background: var(--nova-grad) !important; color: #04121c !important; box-shadow: 0 6px 16px -6px rgba(34,211,238,.6); }
+html body .header-user { padding: 4px 10px 4px 4px; border: 1px solid var(--border-subtle); background: rgba(148,163,184,.06); }
+html body .header-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid transparent; }
+html body .header-btn:hover { border-color: var(--border-color); }
+
+/* ---- Content canvas ------------------------------------------------------ */
+html body .admin-content, html body .page-content { padding: 8px var(--nv-gap) 40px 0 !important; max-width: 1580px; }
+@media (max-width: 768px) { html body .admin-content, html body .page-content { padding: 6px 10px 32px !important; } }
+
+/* ---- Header polish -------------------------------------------------------- */
+html body .header-left { flex: 0 0 auto; }
+html body .breadcrumb { flex: 0 0 auto; overflow: visible; }
+html body .breadcrumb-item.active { overflow: visible; text-overflow: clip; font-family: var(--font-display); font-size: 14px; }
+html body .header-search { flex: 1 1 220px; max-width: 460px; }
+@media (max-width: 1180px) { html body .header-status span:last-child, html body .header-user-name { display: none; } }
+@media (max-width: 1000px) { html body .breadcrumb-item:not(.active), html body .breadcrumb-separator { display: none; } }
+a.btn-refresh, a.btn, a.quick-action-card { text-decoration: none !important; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   19. NOVA 2 — DASHBOARDS (admin + user): hero banner + bento rows
+   ═══════════════════════════════════════════════════════════════════════════ */
+.nv-dash { display: block; }
+.nv-dash .nv-hero-card {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px;
+  padding: clamp(24px, 3vw, 40px) clamp(22px, 3vw, 40px) !important;
+  margin-bottom: 18px !important;
+  border-radius: 30px !important;
+  border: 1px solid rgba(34,211,238,.22) !important;
+  background:
+    radial-gradient(620px 300px at 4% -10%, rgba(34,211,238,.26), transparent 62%),
+    radial-gradient(520px 300px at 98% 120%, rgba(99,102,241,.26), transparent 62%),
+    radial-gradient(380px 200px at 62% 0%, rgba(59,130,246,.14), transparent 70%),
+    linear-gradient(135deg, rgba(13,21,40,.94), rgba(7,11,22,.96)) !important;
+  box-shadow: 0 40px 90px -50px rgba(34,211,238,.45), 0 0 0 1px rgba(255,255,255,.03) inset;
+}
+.nv-dash .nv-hero-card::before {            /* engineering grid, fades to the right */
+  content: '' !important; position: absolute; inset: 0; z-index: -1; opacity: .5;
+  background-image:
+    linear-gradient(rgba(148,163,184,.10) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148,163,184,.10) 1px, transparent 1px);
+  background-size: 34px 34px;
+  -webkit-mask-image: linear-gradient(100deg, #000 0%, transparent 75%);
+          mask-image: linear-gradient(100deg, #000 0%, transparent 75%);
+}
+.nv-dash .nv-hero-card::after {             /* orbit rings, right side */
+  content: ''; position: absolute; z-index: -1; right: -120px; top: 50%; width: 460px; height: 460px;
+  transform: translateY(-50%); border-radius: 50%; pointer-events: none;
+  border: 1px solid rgba(34,211,238,.16);
+  box-shadow: 0 0 0 60px rgba(34,211,238,.03), 0 0 0 120px rgba(99,102,241,.025), inset 0 0 90px rgba(34,211,238,.08);
+}
+body.light-theme .nv-dash .nv-hero-card {
+  background:
+    radial-gradient(620px 300px at 4% -10%, rgba(34,211,238,.28), transparent 62%),
+    radial-gradient(520px 300px at 98% 120%, rgba(99,102,241,.2), transparent 62%),
+    linear-gradient(135deg, #ffffff, #eef4fd) !important;
+  border-color: rgba(8,145,178,.25) !important;
+}
+.nv-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 14px;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .18em; color: var(--text-muted); }
+.nv-eyebrow-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--nova-mint); box-shadow: 0 0 0 4px rgba(52,211,153,.18), 0 0 14px var(--nova-mint); animation: nvPulse 2.4s ease-in-out infinite; }
+.nv-eyebrow-sep { opacity: .4; }
+#nvDate { text-transform: uppercase; }
+@keyframes nvPulse { 50% { box-shadow: 0 0 0 7px rgba(52,211,153,0), 0 0 18px var(--nova-mint); } }
+.nv-dash .page-title-enhanced {
+  display: block !important; margin: 0 0 10px !important;
+  font-family: var(--font-display); font-weight: 700; letter-spacing: -.035em; line-height: 1.05;
+  font-size: clamp(30px, 3.6vw, 48px) !important;
+}
+.nv-dash .nv-name { background: var(--nova-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.nv-dash .page-subtitle-enhanced { font-size: 14px !important; gap: 10px !important; color: var(--text-secondary) !important; }
+.nv-dash .live-badge { border-radius: 999px; font-weight: 600; }
+.nv-dash .nv-hero-card > div:last-child { display: flex; gap: 10px; flex-wrap: wrap; position: relative; z-index: 1; }
+.nv-dash .btn-refresh { height: 44px; padding: 0 18px; border-radius: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+
+/* KPI tiles */
+.nv-dash .stats-enhanced { gap: 14px !important; margin-bottom: 14px !important; }
+.nv-dash .stat-card-enhanced { padding: 22px 22px 20px !important; border-radius: 24px !important; min-height: 160px; overflow: hidden; }
+.nv-dash .stat-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px !important; }
+.nv-dash .stat-icon-box { width: 46px !important; height: 46px !important; border-radius: 15px !important;
+  background: color-mix(in srgb, var(--accent-color, #22d3ee) 16%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--accent-color, #22d3ee) 38%, transparent) !important; }
+.nv-dash .stat-value-enhanced { font-size: clamp(34px, 3.4vw, 50px) !important; line-height: 1; letter-spacing: -.04em; margin-bottom: 8px; }
+.nv-dash .stat-label-enhanced { text-transform: uppercase; letter-spacing: .12em !important; font-size: 10.5px !important; }
+
+/* Quick actions: compact bento chips */
+.nv-dash .quick-actions-grid { gap: 14px !important; margin-bottom: 14px !important; }
+.nv-dash .quick-action-card { border-radius: 20px !important; padding: 14px 16px !important; }
+.nv-dash .quick-action-icon { width: 42px !important; height: 42px !important; border-radius: 13px !important; }
+
+/* Bento rows */
+.nv-dash .grid-2 { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr) !important; gap: 14px !important; margin-top: 0 !important; margin-bottom: 14px; }
+.nv-dash .admin-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) !important; gap: 14px !important; margin-bottom: 18px; }
+.nv-dash .card, .nv-dash .admin-card { border-radius: 24px !important; }
+.nv-dash .admin-card-header, .nv-dash .card-header { padding: 18px 22px !important; }
+.nv-dash .section-header { margin: 8px 2px 14px !important; }
+.nv-dash .section-header h2, .nv-dash .section-title { font-family: var(--font-display); font-size: 20px; letter-spacing: -.02em; }
+@media (max-width: 1100px) {
+  .nv-dash .grid-2, .nv-dash .admin-grid { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 640px) {
+  .nv-dash .nv-hero-card { border-radius: 24px !important; }
+  .nv-dash .stat-card-enhanced { min-height: 0; padding: 18px !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   20. NOVA 2 — GENERIC PAGE HERO (all inner pages) + wizard steps
+   ═══════════════════════════════════════════════════════════════════════════ */
+html body .page-header {
+  position: relative; overflow: hidden; isolation: isolate;
+  padding: 22px 26px !important; margin: 0 0 16px !important;
+  border-radius: 24px; border: 1px solid var(--border-color, rgba(148,163,184,.16));
+  background:
+    radial-gradient(420px 180px at 0% -20%, rgba(34,211,238,.16), transparent 65%),
+    radial-gradient(380px 180px at 100% 130%, rgba(99,102,241,.14), transparent 65%),
+    var(--bg-card, rgba(13,21,40,.7));
+  box-shadow: 0 24px 60px -44px rgba(34,211,238,.4);
+}
+html body .page-header::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; opacity: .35; pointer-events: none;
+  background-image: linear-gradient(rgba(148,163,184,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.10) 1px, transparent 1px);
+  background-size: 30px 30px;
+  -webkit-mask-image: linear-gradient(100deg, #000, transparent 70%); mask-image: linear-gradient(100deg, #000, transparent 70%);
+}
+html body .page-header h1, html body .page-header .page-title {
+  font-family: var(--font-display); font-weight: 700; letter-spacing: -.03em; font-size: clamp(24px, 2.6vw, 34px);
+}
+html body .page-header h1 i, html body .page-header .page-title i {
+  background: var(--nova-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+body.light-theme .page-header { background: radial-gradient(420px 180px at 0% -20%, rgba(34,211,238,.2), transparent 65%), #fff; }
+
+/* wizard stepper → pill track */
+html body .wizard-steps { padding: 10px 14px; border-radius: 18px; border: 1px solid var(--border-color, rgba(148,163,184,.16)); background: var(--bg-card, rgba(13,21,40,.6)); }
+html body .wizard-step.active .wizard-step-num { background: var(--nova-grad) !important; color: #04121f !important; border-color: transparent !important; box-shadow: 0 0 0 5px rgba(34,211,238,.16); }
+html body .wizard-step.active .wizard-step-label { color: var(--nova-cyan); font-weight: 600; }
+@media (max-width: 768px) { html body .page-header { padding: 18px !important; border-radius: 20px; } }
+
+/* light-theme alert rows + phone eyebrow */
+body.light-theme .alert-event { background: rgba(255,255,255,.7) !important; }
+body.light-theme .alert-event.warning { background: rgba(245,158,11,.08) !important; }
+body.light-theme .alert-event.critical { background: rgba(239,68,68,.07) !important; }
+@media (max-width: 640px) {
+  .nv-eyebrow { flex-wrap: wrap; gap: 6px 8px; letter-spacing: .12em; font-size: 10px; }
+  .nv-eyebrow-sep { display: none; }
+}
