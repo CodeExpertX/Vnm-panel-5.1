@@ -1122,7 +1122,7 @@ do_start() {
   if [ -n "\$pid" ] && kill -0 "\$pid" 2>/dev/null; then echo "[ok] already running (pid \$pid)"; return 0; fi
   if command -v start-stop-daemon >/dev/null 2>&1; then
     start-stop-daemon --start --background --make-pidfile --pidfile "\$RUN_FILE" \\
-      --chuid "\$SVC_USER" --chdir "\$DIR" --startas /bin/sh -- -c "exec env NODE_ENV=production \$( [ -f \$DIR/.env ] && echo '. \$DIR/.env;' ) \$NODE_BIN \$DIR/app.js >> \$LOG_FILE 2>&1"
+      --chuid "\$SVC_USER" --chdir "\$DIR" --startas /bin/sh -- -c "set -a; [ -f '\$DIR/.env' ] && . '\$DIR/.env'; set +a; export NODE_ENV=production; exec '\$NODE_BIN' '\$DIR/app.js' >> '\$LOG_FILE' 2>&1"
   else
     ( cd "\$DIR" && set -a && . "\$DIR/.env" 2>/dev/null; set +a; nohup "\$NODE_BIN" app.js >> "\$LOG_FILE" 2>&1 & echo \$! > "\$RUN_FILE" )
   fi
@@ -1492,7 +1492,7 @@ do_start() {
   if [ -n "\$pid" ] && kill -0 "\$pid" 2>/dev/null; then echo "[ok] already running (pid \$pid)"; return 0; fi
   if command -v start-stop-daemon >/dev/null 2>&1; then
     start-stop-daemon --start --background --make-pidfile --pidfile "\$RUN_FILE" \\
-      --chuid "\$SVC_USER" --chdir "\$DIR" --startas "\$NODE_BIN" -- "\$DIR/agent.js"
+      --chuid "\$SVC_USER" --chdir "\$DIR" --startas /bin/sh -- -c "set -a; [ -f '\$CONF_ENV' ] && . '\$CONF_ENV'; set +a; exec '\$NODE_BIN' '\$DIR/agent.js' >> '\$LOG_FILE' 2>&1"
   else
     ( cd "\$DIR" && set -a && . "\$CONF_ENV" 2>/dev/null; set +a; nohup "\$NODE_BIN" agent.js >> "\$LOG_FILE" 2>&1 & echo \$! > "\$RUN_FILE" )
   fi
